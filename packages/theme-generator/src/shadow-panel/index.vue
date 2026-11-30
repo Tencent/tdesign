@@ -77,8 +77,8 @@ const contentStyle = computed<CSSProperties>(() => {
   };
 });
 
-const leftShadow = ShadowSelectDetail[ShadowSelectType.Super_Light]?.[SHADOW_TOKEN.one];
-const rightShadow = ShadowSelectDetail[ShadowSelectType.Super_Deep]?.[SHADOW_TOKEN.one];
+const leftShadow = ShadowSelectDetail[ShadowSelectType.Super_Light]?.[SHADOW_TOKEN.shadow1];
+const rightShadow = ShadowSelectDetail[ShadowSelectType.Super_Deep]?.[SHADOW_TOKEN.shadow1];
 
 const forbidden = computed(() => step.value === ShadowSelectType.Self_Defined);
 
