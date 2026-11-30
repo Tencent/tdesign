@@ -465,20 +465,24 @@ function changeBrandColor(hex: string, trigger: 'update' | 'init' = 'update') {
   updateBrandTokenMap();
 }
 
+function normalizeNeutralHex(value: string): string | undefined {
+  // 兼容旧配置中省略 # 的 HEX，与颜色库原有的输入行为一致。
+  const match = typeof value === 'string' ? /^#?([\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.exec(value) : null;
+  return match ? `#${match[1]}` : undefined;
+}
+
 function changeNeutralColor(related: boolean, trigger: 'update' | 'init' = 'update') {
   updateLocalOption('neutral', related ? 'true' : null);
   // grayMainColor 始终保持用户自定义的中性色，不随关联状态改变
   // 关联时只是借用品牌色作为生成算法的输入
-  let inputHex = related ? $brandColor.value : grayMainColor.value;
-  const validHex = /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i;
-  if (!validHex.test(inputHex)) {
-    inputHex = getTokenValue(related ? '--td-brand-color' : '--td-gray-color-4');
-    if (!validHex.test(inputHex)) {
-      console.warn('Cannot generate neutral colors: theme CSS does not contain a valid HEX color.');
-      return;
-    }
-    if (!related) grayMainColor.value = inputHex;
+  const inputHex =
+    normalizeNeutralHex(related ? $brandColor.value : grayMainColor.value) ??
+    normalizeNeutralHex(getTokenValue(related ? '--td-brand-color' : '--td-gray-color-4'));
+  if (!inputHex) {
+    console.warn('Cannot generate neutral colors: theme CSS does not contain a valid HEX color.');
+    return;
   }
+  if (!related) grayMainColor.value = inputHex;
   const palette = generateNeutralPalette(inputHex, related);
   updateStyleSheetColor('gray', palette, palette, trigger);
   nextTick(refreshColorTokens);
