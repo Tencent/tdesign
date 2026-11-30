@@ -2,14 +2,7 @@ import { getTokenValue } from '../utils';
 
 import { applyTokenToStyle, getOptionFromLocal, getTokenFromLocal, updateLineHeightTokens } from './core';
 import { parseLineHeightOption } from './line-height';
-import {
-  FONT_SIZE_STEPS,
-  RADIUS_STEP_ARRAY,
-  RADIUS_TOKENS,
-  ShadowSelectDetail,
-  ShadowSelectType,
-  SHADOW_TOKENS,
-} from './presets';
+import { FONT_SIZE_STEPS, RADIUS_PRESETS, ShadowSelectDetail } from './presets';
 
 function restoreToken(name: string, value: string): void {
   // Different devices expose different token sets; never add unsupported tokens.
@@ -38,18 +31,16 @@ export function restoreThemeOptions(): void {
     if (name.startsWith('--td-font-size-')) restoreToken(name, value);
   });
 
-  const radius = Number(getOptionFromLocal('radius'));
-  if (Number.isInteger(radius) && radius >= 1 && radius <= RADIUS_STEP_ARRAY.length) {
-    RADIUS_STEP_ARRAY[radius - 1].forEach((value, index) => {
-      restoreToken(RADIUS_TOKENS[index], typeof value === 'number' ? `${value}px` : value);
+  const radius = RADIUS_PRESETS[Number(getOptionFromLocal('radius')) - 1];
+  if (radius) {
+    Object.entries(radius).forEach(([token, value]) => {
+      restoreToken(token, typeof value === 'number' ? `${value}px` : value);
     });
   }
 
   const savedShadow = getOptionFromLocal('shadow');
-  const shadow = Number(savedShadow);
-  if (savedShadow !== undefined && Number.isInteger(shadow) && shadow >= 0 && shadow < ShadowSelectType.Self_Defined) {
-    ShadowSelectDetail[shadow].forEach((value, index) => restoreToken(SHADOW_TOKENS[index], value));
-  }
+  const shadow = savedShadow === undefined ? undefined : ShadowSelectDetail[Number(savedShadow)];
+  if (shadow) Object.entries(shadow).forEach(([token, value]) => restoreToken(token, value));
 
   restoreLineHeightOption();
 

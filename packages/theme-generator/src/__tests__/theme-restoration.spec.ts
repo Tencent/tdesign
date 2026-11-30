@@ -90,10 +90,25 @@ describe('theme restoration', () => {
         expect(getTokenValue('--td-font-size-body-large')).toBe('17px');
         expect(getTokenValue('--td-radius-default')).toBe('6px');
         if (device === 'web') expect(getTokenValue('--td-line-height-body-large')).toBe('31px');
-        expect(getTokenValue('--td-radius-circle')).toBe('50%');
+        expect(
+          snapshot([
+            '--td-radius-small',
+            '--td-radius-medium',
+            '--td-radius-large',
+            '--td-radius-extraLarge',
+            '--td-radius-circle',
+          ]),
+        ).toEqual(['4px', device === 'web' ? '12px' : '', '18px', '24px', '50%']);
         const names = [
           '--td-font-size-body-large',
+          '--td-radius-small',
           '--td-radius-default',
+          '--td-radius-medium',
+          '--td-radius-large',
+          '--td-radius-extraLarge',
+          '--td-radius-circle',
+          '--td-shadow-1',
+          '--td-shadow-2',
           '--td-shadow-3',
           '--td-line-height-body-large',
         ];
@@ -190,11 +205,20 @@ describe('theme restoration', () => {
       );
       const generator = createGenerator();
       await settle();
+      const radiusPanel = generator.findComponent(RadiusPanel);
+      state<{ handleChangeRadius: (value: number, token: string) => void }>(radiusPanel).handleChangeRadius(
+        11,
+        '--td-radius-medium',
+      );
+      await settle();
+      expect(getTokenValue('--td-radius-medium')).toBe('11px');
+      expect(getTokenValue('--td-radius-default')).toBe('9px');
       selectPreset(generator.findComponent(FontSizeAdjust), 4);
-      selectPreset(generator.findComponent(RadiusPanel), 5);
+      selectPreset(radiusPanel, 5);
       await settle();
       expect(getTokenValue('--td-font-size-body-large')).toBe('17px');
       expect(getTokenValue('--td-radius-default')).toBe('6px');
+      expect(getTokenValue('--td-radius-medium')).toBe('12px');
       expect(localStorage.getItem(CUSTOM_TOKEN_ID)).toBeNull();
       generator.unmount();
     });
@@ -206,7 +230,11 @@ describe('theme restoration', () => {
       selectPreset(shadows, 4);
       await settle();
       const presetFirstShadow = getTokenValue('--td-shadow-1').replace(/\s/g, '');
-      state<{ change: (value: string[], index: number) => void }>(shadows).change(['0 0 2px rgba(0, 0, 0, 0.5)'], 2);
+      const shadowCard = shadows
+        .findAllComponents({ name: 'ShadowCard' })
+        .find((card) => card.props('detail').label === 'shadow-3');
+      expect(shadowCard).toBeDefined();
+      shadowCard?.vm.$emit('change', ['0 0 2px rgba(0, 0, 0, 0.5)']);
       await settle();
       expect(getOptionFromLocal('shadow')).toBe(4);
       first.unmount();
@@ -271,7 +299,10 @@ describe('theme restoration', () => {
   it('clears a saved shadow override equal to the reselected preset', async () => {
     const preset = ShadowSelectType.Super_Deep;
     localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ shadow: preset }));
-    localStorage.setItem(CUSTOM_TOKEN_ID, JSON.stringify({ '--td-shadow-3': ShadowSelectDetail[preset][2] }));
+    localStorage.setItem(
+      CUSTOM_TOKEN_ID,
+      JSON.stringify({ '--td-shadow-3': ShadowSelectDetail[preset]?.['--td-shadow-3'] }),
+    );
     const first = createGenerator();
     await settle();
     const shadows = first.findComponent(ShadowPanel);

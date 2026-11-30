@@ -1,5 +1,5 @@
-import { SHADOW_TOKENS, ShadowSelectType } from '@/common/themes/presets';
-import type { ShadowSelectTypeValue } from '@/common/themes/presets';
+import { SHADOW_TOKEN, ShadowSelectType } from '@/common/themes/presets';
+import type { ShadowSelectTypeValue, ShadowToken } from '@/common/themes/presets';
 
 export { ShadowSelectType, ShadowSelectDetail } from '@/common/themes/presets';
 export type { ShadowSelectTypeValue } from '@/common/themes/presets';
@@ -22,6 +22,7 @@ export const ShadowSelect: ShadowSelectOption[] = [
 
 export interface ShadowTypeDetailItem {
   label: string;
+  token: ShadowToken;
   key: string;
   tips: string;
   enTips: string;
@@ -30,41 +31,23 @@ export interface ShadowTypeDetailItem {
 export const ShadowTypeDetail: ShadowTypeDetailItem[] = [
   {
     label: 'shadow-1',
+    token: SHADOW_TOKEN.one,
     key: 'td-shadow-1',
     tips: '组件 hover 状态使用，例如表格和树拖动',
     enTips: 'Used when the component is hovered',
   },
   {
     label: 'shadow-2',
+    token: SHADOW_TOKEN.two,
     key: 'td-shadow-2',
     tips: '下拉组件使用，例如下拉菜单 / 气泡确认框 / 选择器 等',
     enTips: 'Used for dropdown components, such as dropdown, menu, select, etc.',
   },
   {
     label: 'shadow-3',
+    token: SHADOW_TOKEN.three,
     key: 'td-shadow-3',
     tips: '警示或弹窗组件使用，例如全局提示 / 消息通知等',
     enTips: 'Used for alert or popup components, such as global prompt, message notification, etc.',
-  },
-];
-
-export interface ShadowTypeMapItem {
-  name: string;
-  from: string;
-  value?: string;
-}
-
-export const ShadowTypeMap: ShadowTypeMapItem[] = [
-  {
-    name: SHADOW_TOKENS[0],
-    from: SHADOW_TOKENS[0],
-  },
-  {
-    name: SHADOW_TOKENS[1],
-    from: SHADOW_TOKENS[1],
-  },
-  {
-    name: SHADOW_TOKENS[2],
-    from: SHADOW_TOKENS[2],
   },
 ];
