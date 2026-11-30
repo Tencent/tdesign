@@ -472,7 +472,7 @@ function changeNeutralColor(related: boolean, trigger: 'update' | 'init' = 'upda
   // 格式校验：仅接受 3、6 或 8 位 HEX，允许省略 #。
   const match = typeof currentColor === 'string' ? /^#?([\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.exec(currentColor) : null;
   if (!match) {
-    console.warn('Cannot generate neutral colors: expected a valid HEX color.');
+    console.warn('TDesign ThemeGenerator Warn: Cannot generate neutral colors: expected a valid HEX color.');
     return;
   }
 

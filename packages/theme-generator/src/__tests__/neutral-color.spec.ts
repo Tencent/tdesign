@@ -66,7 +66,9 @@ it('skips neutral color generation for an invalid saved HEX', async () => {
   try {
     await nextTick();
     expect(getColorGradations.mock.calls.map(([options]) => options.step)).not.toContain(14);
-    expect(warning).toHaveBeenCalledWith('Cannot generate neutral colors: expected a valid HEX color.');
+    expect(warning).toHaveBeenCalledWith(
+      'TDesign ThemeGenerator Warn: Cannot generate neutral colors: expected a valid HEX color.',
+    );
     expect(getOptionFromLocal('gray')).toBe('#zzzzzz');
   } finally {
     panel.unmount();
