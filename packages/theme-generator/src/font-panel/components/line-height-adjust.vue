@@ -137,7 +137,7 @@ function handleStepChange(v: string | number | undefined) {
   segmentSelectionDisabled.value = false;
   lineHeightValue.value = LINE_HEIGHT_STEPS[Number(v)];
 
-  updateLocalOption('line-height', v !== 3 ? `plus_${lineHeightValue.value}` : null);
+  updateLocalOption('line-height', `plus_${lineHeightValue.value}`);
   updateLineHeightTokens(lineHeightValue.value, tokenType.value);
 }
 

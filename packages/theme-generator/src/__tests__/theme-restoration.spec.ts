@@ -23,7 +23,7 @@ import FontSizeAdjust from '../font-panel/components/font-size-adjust.vue';
 import LineHeightAdjust from '../font-panel/components/line-height-adjust.vue';
 import RadiusPanel from '../radius-panel/index.vue';
 import ShadowPanel from '../shadow-panel/index.vue';
-import { ShadowSelect, ShadowSelectType } from '../shadow-panel/built-in/shadow-map';
+import { ShadowSelect, ShadowSelectDetail, ShadowSelectType } from '../shadow-panel/built-in/shadow-map';
 import {
   applyTokenToStyle,
   CUSTOM_OPTIONS_ID,
@@ -224,6 +224,59 @@ describe('theme restoration', () => {
       second.unmount();
     });
   }
+  it('restores explicitly selected default presets on TCloud', async () => {
+    localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ theme: 'TCloud', font: 4, radius: 5, shadow: 4 }));
+    const first = createGenerator();
+    await settle();
+    selectPreset(first.findComponent(FontSizeAdjust), 3);
+    selectPreset(first.findComponent(RadiusPanel), 3);
+    selectPreset(first.findComponent(ShadowPanel), ShadowSelectType.Default);
+    await settle();
+    const names = ['--td-font-size-body-large', '--td-radius-default', '--td-shadow-3'];
+    const values = snapshot(names);
+    expect(values.slice(0, 2)).toEqual(['16px', '3px']);
+    expect(getOptionFromLocal('shadow')).toBe(ShadowSelectType.Default);
+    first.unmount();
+
+    const second = createGenerator();
+    await settle();
+    expect(snapshot(names)).toEqual(values);
+    second.unmount();
+  });
+  it('restores the default line height formula applied to a larger font preset', async () => {
+    localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ font: 4, 'line-height': 'plus_12' }));
+    const first = createGenerator();
+    await settle();
+    selectPreset(first.findComponent(LineHeightAdjust), 3);
+    await settle();
+    expect(getTokenValue('--td-line-height-body-large')).toBe('25px');
+    first.unmount();
+
+    const second = createGenerator();
+    await settle();
+    expect(getTokenValue('--td-line-height-body-large')).toBe('25px');
+    second.unmount();
+  });
+  it('clears a saved shadow override equal to the reselected preset', async () => {
+    const preset = ShadowSelectType.Super_Deep;
+    localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ shadow: preset }));
+    localStorage.setItem(CUSTOM_TOKEN_ID, JSON.stringify({ '--td-shadow-3': ShadowSelectDetail[preset][2] }));
+    const first = createGenerator();
+    await settle();
+    const shadows = first.findComponent(ShadowPanel);
+    expect(shadows.findComponent(SegmentSelection).props('disabled')).toBe(true);
+    selectPreset(shadows, preset);
+    await settle();
+    expect(shadows.findComponent(SegmentSelection).props('disabled')).toBe(false);
+    first.unmount();
+
+    const second = createGenerator();
+    await settle();
+    const selector = second.findComponent(ShadowPanel).findComponent(SegmentSelection);
+    expect(selector.props('disabled')).toBe(false);
+    expect(localStorage.getItem(CUSTOM_TOKEN_ID)).toBeNull();
+    second.unmount();
+  });
   it('does not commit a model change echoed by the controlled slider', async () => {
     const selector = mount(SegmentSelection, {
       ...mountOptions,

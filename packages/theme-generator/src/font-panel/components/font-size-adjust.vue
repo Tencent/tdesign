@@ -157,8 +157,7 @@ function handleStepChange(v: string | number | undefined) {
   step.value = v;
   const isCustom = v === 6;
   segmentSelectionDisabled.value = isCustom;
-  // 默认值（v=3) 的时候不存到本地
-  updateLocalOption('font', v !== 3 ? v : null);
+  updateLocalOption('font', v);
 
   if (!FONT_SIZE_STEPS[Number(v)]) return;
   const newSteps = FONT_SIZE_STEPS[Number(v)];

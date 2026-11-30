@@ -42,7 +42,13 @@ import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import type { CSSProperties } from 'vue';
 import { SegmentSelection } from '@/common/components';
 import { useLang } from '@/common/i18n';
-import { getOptionFromLocal, getTokenFromLocal, modifyToken, updateLocalOption } from '@/common/themes';
+import {
+  getOptionFromLocal,
+  getTokenFromLocal,
+  modifyToken,
+  updateLocalOption,
+  updateLocalToken,
+} from '@/common/themes';
 import { getTokenValue } from '@/common/utils';
 
 import {
@@ -139,16 +145,15 @@ function setCurrentPalette() {
 
 function handleStepChange(nVal: string | number | undefined) {
   if (nVal === undefined) return;
-  step.value = nVal;
-  forbidden.value = Number(nVal) === ShadowSelectType.Self_Defined;
-  updateLocalOption('shadow', nVal !== ShadowSelectType.Default ? nVal : null);
-  // 自定义时去当前系统值
-  if (nVal === ShadowSelectType.Self_Defined) {
-    // this.shadowPalette = this.getCurrentPalette();
-    return;
-  }
-  const shadows = ShadowSelectDetail[Number(nVal)];
-  if (!shadows) return;
+  const preset = Number(nVal);
+  const shadows = ShadowSelectDetail[preset];
+  if (!shadows || preset === ShadowSelectType.Self_Defined) return;
+
+  step.value = preset;
+  forbidden.value = false;
+  updateLocalOption('shadow', preset);
+  // 显式选择预设时，即使 CSS 值没变，也要清除单项覆盖。
+  ShadowTypeMap.forEach(({ name }) => updateLocalToken(name, null));
   shadowPalette.value = shadows.map((shadow) => splitShadowValue(shadow));
 }
 

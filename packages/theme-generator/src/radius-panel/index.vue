@@ -131,7 +131,7 @@ watch(radiusTypeList, (list) => {
 function handleStepChange(val: string | number | undefined) {
   if (val === undefined) return;
   step.value = val;
-  updateLocalOption('radius', val !== 3 ? val : null);
+  updateLocalOption('radius', val);
   const isCustom = val === 6;
   segmentSelectionDisabled.value = isCustom;
   if (!RADIUS_STEP_ARRAY[Number(val) - 1]) return;
