@@ -376,7 +376,7 @@ const brandIndexes = ref<{ light: number; dark: number }>({
 });
 const currentBrandIdx = ref(7);
 const brandTokenMap = ref<TokenIndex[]>([]); // `-td-brand-x` 系列的 token 映射需要根据 brandIdx 动态计算；其它功能色都是固定的
-const grayMainColor = ref(getOptionFromLocal('gray') || getTokenValue('--td-gray-color-4'));
+const grayMainColor = ref(getOptionFromLocal('gray') || '');
 const successMainColor = ref(getOptionFromLocal('success') || getTokenValue('--td-success-color'));
 const errorMainColor = ref(getOptionFromLocal('error') || getTokenValue('--td-error-color'));
 const warningMainColor = ref(getOptionFromLocal('warning') || getTokenValue('--td-warning-color'));
@@ -465,23 +465,19 @@ function changeBrandColor(hex: string, trigger: 'update' | 'init' = 'update') {
   updateBrandTokenMap();
 }
 
-function normalizeNeutralHex(value: string): string | undefined {
-  // 兼容旧配置中省略 # 的 HEX，与颜色库原有的输入行为一致。
-  const match = typeof value === 'string' ? /^#?([\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.exec(value) : null;
-  return match ? `#${match[1]}` : undefined;
-}
-
 function changeNeutralColor(related: boolean, trigger: 'update' | 'init' = 'update') {
   updateLocalOption('neutral', related ? 'true' : null);
-  // grayMainColor 始终保持用户自定义的中性色，不随关联状态改变
-  // 关联时只是借用品牌色作为生成算法的输入
-  const inputHex =
-    normalizeNeutralHex(related ? $brandColor.value : grayMainColor.value) ??
-    normalizeNeutralHex(getTokenValue(related ? '--td-brand-color' : '--td-gray-color-4'));
-  if (!inputHex) {
-    console.warn('Cannot generate neutral colors: theme CSS does not contain a valid HEX color.');
+  const currentColor = related ? $brandColor.value : grayMainColor.value;
+
+  // 格式校验：仅接受 3、6 或 8 位 HEX，允许省略 #。
+  const match = typeof currentColor === 'string' ? /^#?([\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.exec(currentColor) : null;
+  if (!match) {
+    console.warn('Cannot generate neutral colors: expected a valid HEX color.');
     return;
   }
+
+  // 旧值规范化：补齐 # 供当前面板和颜色算法使用，保留缓存原值。
+  const inputHex = `#${match[1]}`;
   if (!related) grayMainColor.value = inputHex;
   const palette = generateNeutralPalette(inputHex, related);
   updateStyleSheetColor('gray', palette, palette, trigger);
@@ -545,6 +541,8 @@ onMounted(() => {
   nextTick(() => {
     if (disposed) return;
     cancelColorAnimation = colorAnimation();
+    // 主题生成器已在父组件挂载时注入主题 CSS。
+    if (!grayMainColor.value) grayMainColor.value = getTokenValue('--td-gray-color-4');
     changeBrandColor($brandColor.value, 'init');
     updateFunctionTokenMap();
     // 恢复用户上次选择的功能色

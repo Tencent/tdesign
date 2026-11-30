@@ -25,7 +25,7 @@ vi.mock('../common/utils/animation', async (importOriginal) => ({
 }));
 
 it.each([
-  { scenario: 'falls back to the gray CSS token when the initial value is empty', savedGray: '', expected: '#ddd' },
+  { scenario: 'initializes gray from theme CSS before the first brand color change', savedGray: '', expected: '#ddd' },
   { scenario: 'restores a saved gray HEX without a hash prefix', savedGray: 'aabbcc', expected: '#aabbcc' },
 ])('$scenario', async ({ savedGray, expected }) => {
   getColorGradations.mockClear();
@@ -43,10 +43,33 @@ it.each([
   themeStore.updateDevice('web');
   document.documentElement.style.setProperty('--td-gray-color-4', '#ddd');
 
+  await nextTick();
+  expect(state.grayMainColor).toBe(expected);
+  getColorGradations.mockClear();
+
   expect(() => state.changeBrandColor('#f3b814')).not.toThrow();
   expect(getColorGradations).toHaveBeenCalledWith({ colors: [expected], step: 14 });
   await nextTick();
   expect(state.grayMainColor).toBe(expected);
   expect(getOptionFromLocal('gray')).toBe(savedGray || undefined);
   panel.unmount();
+});
+
+it('skips neutral color generation for an invalid saved HEX', async () => {
+  localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ gray: '#zzzzzz' }));
+  getColorGradations.mockClear();
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const panel = shallowMount(ColorPanel);
+  themeStore.updateDevice('web');
+  document.documentElement.style.setProperty('--td-gray-color-4', '#ddd');
+
+  try {
+    await nextTick();
+    expect(getColorGradations.mock.calls.map(([options]) => options.step)).not.toContain(14);
+    expect(warning).toHaveBeenCalledWith('Cannot generate neutral colors: expected a valid HEX color.');
+    expect(getOptionFromLocal('gray')).toBe('#zzzzzz');
+  } finally {
+    panel.unmount();
+    warning.mockRestore();
+  }
 });
