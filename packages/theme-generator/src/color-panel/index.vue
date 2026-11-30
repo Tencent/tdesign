@@ -467,9 +467,18 @@ function changeBrandColor(hex: string, trigger: 'update' | 'init' = 'update') {
 
 function changeNeutralColor(related: boolean, trigger: 'update' | 'init' = 'update') {
   updateLocalOption('neutral', related ? 'true' : null);
-  // grayMainColor 始终保持用户自定义的中性色，不随关联状态改变
-  // 关联时只是借用品牌色作为生成算法的输入
-  const inputHex = related ? $brandColor.value : grayMainColor.value;
+  const currentColor = related ? $brandColor.value : grayMainColor.value;
+
+  // 格式校验：仅接受 3、6 或 8 位 HEX，允许省略 #。
+  const match = typeof currentColor === 'string' ? /^#?([\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.exec(currentColor) : null;
+  if (!match) {
+    console.warn('TDesign ThemeGenerator Warn: Cannot generate neutral colors: expected a valid HEX color.');
+    return;
+  }
+
+  // 旧值规范化：补齐 # 供当前面板和颜色算法使用，保留缓存原值。
+  const inputHex = `#${match[1]}`;
+  if (!related) grayMainColor.value = inputHex;
   const palette = generateNeutralPalette(inputHex, related);
   updateStyleSheetColor('gray', palette, palette, trigger);
   nextTick(refreshColorTokens);

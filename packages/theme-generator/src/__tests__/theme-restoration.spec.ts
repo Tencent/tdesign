@@ -3,11 +3,16 @@ import { mount, shallowMount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
 
-// Color generation and canvas animation are outside the preset restoration tests.
+const { getColorGradations } = vi.hoisted(() => ({
+  getColorGradations: vi.fn(({ colors: [hex], step }: { colors: string[]; step: number }) => {
+    if (!hex) throw new Error('unexpected hex');
+    return [{ colors: Array(step).fill(hex), primary: 6 }];
+  }),
+}));
 vi.mock('tvision-color', () => ({
   Color: {
     colorTransform: () => [0, 0, 0],
-    getColorGradations: () => [{ colors: Array(10).fill('#0052D9'), primary: 6 }],
+    getColorGradations,
     getNeutralColor: () => Array(10).fill('#888888'),
   },
 }));
@@ -19,6 +24,7 @@ vi.mock('../common/utils/animation', async (importOriginal) => ({
 import { SegmentSelection } from '../common/components';
 
 import Generator from '../generator.vue';
+import ColorPanel from '../color-panel/index.vue';
 import FontSizeAdjust from '../font-panel/components/font-size-adjust.vue';
 import LineHeightAdjust from '../font-panel/components/line-height-adjust.vue';
 import RadiusPanel from '../radius-panel/index.vue';
@@ -35,6 +41,11 @@ import {
   updateLocalOption,
 } from '../common/themes';
 import { getTokenValue } from '../common/utils';
+
+interface ColorState {
+  grayMainColor: string;
+  changeBrandColor: (hex: string) => void;
+}
 
 interface PresetState {
   step: number;
@@ -329,5 +340,62 @@ describe('theme restoration', () => {
     expect(getOptionFromLocal('shadow')).toBe(0);
     updateLocalOption('shadow', null);
     expect(getOptionFromLocal('shadow')).toBeUndefined();
+  });
+});
+
+describe('neutral color initialization', () => {
+  it.each([
+    { device: 'web', mode: 'light' },
+    { device: 'mini-program', mode: 'light' },
+    { device: 'mini-program', mode: 'dark' },
+  ])('$device/$mode: reads the default gray before the first brand color change', async ({ device, mode }) => {
+    document.documentElement.setAttribute('theme-mode', mode);
+    const generator = createGenerator(device);
+    try {
+      const color = state<ColorState>(generator.findComponent(ColorPanel));
+      const expectedGray = getTokenValue('--td-gray-color-4');
+      expect(expectedGray).toMatch(/^#[0-9a-f]+$/i);
+      expect(color.grayMainColor).toBe(expectedGray);
+      await settle();
+      getColorGradations.mockClear();
+      color.changeBrandColor('#f3b814');
+      expect(getColorGradations).toHaveBeenCalledWith({ colors: [expectedGray], step: 14 });
+      expect(getTokenValue('--td-brand-color')).toBe('#f3b814');
+    } finally {
+      generator.unmount();
+    }
+  });
+
+  it('normalizes a saved gray HEX without rewriting it', async () => {
+    localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ gray: 'aabbcc' }));
+    const generator = createGenerator('mini-program');
+    try {
+      getColorGradations.mockClear();
+      await settle();
+      expect(getColorGradations).toHaveBeenCalledWith({ colors: ['#aabbcc'], step: 14 });
+      expect(state<ColorState>(generator.findComponent(ColorPanel)).grayMainColor).toBe('#aabbcc');
+      expect(getOptionFromLocal('gray')).toBe('aabbcc');
+    } finally {
+      generator.unmount();
+    }
+  });
+
+  it('skips generation for an invalid saved gray HEX', async () => {
+    localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ gray: '#zzzzzz' }));
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const generator = createGenerator('mini-program');
+    const builtInGray = getTokenValue('--td-gray-color-4');
+    try {
+      getColorGradations.mockClear();
+      await settle();
+      expect(getColorGradations.mock.calls.map(([options]) => options.step)).not.toContain(14);
+      expect(warning).toHaveBeenCalledWith(
+        'TDesign ThemeGenerator Warn: Cannot generate neutral colors: expected a valid HEX color.',
+      );
+      expect(getTokenValue('--td-gray-color-4')).toBe(builtInGray);
+    } finally {
+      warning.mockRestore();
+      generator.unmount();
+    }
   });
 });
