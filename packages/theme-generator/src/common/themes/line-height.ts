@@ -1,11 +1,3 @@
-export const LINE_HEIGHT_STEPS: Record<number, number> = {
-  1: 2,
-  2: 4,
-  3: 8,
-  4: 12,
-  5: 16,
-};
-
 export function parseLineHeightOption(
   option: string | undefined,
 ): { type: 'plus' | 'time'; value: number } | undefined {

@@ -101,15 +101,11 @@ import {
 
 import { SegmentSelection, SizeSlider } from '@/common/components';
 import { useLang } from '@/common/i18n';
-import { getOptionFromLocal, updateLocalOption } from '@/common/themes';
+import { getOptionFromLocal, updateLineHeightTokens, updateLocalOption } from '@/common/themes';
+import { parseLineHeightOption } from '@/common/themes/line-height';
 import { getTokenValue, handleAttach } from '@/common/utils';
 
-import {
-  LINE_HEIGHT_OPTIONS,
-  LINE_HEIGHT_STEPS,
-  parseLineHeightOption,
-  updateLineHeightTokens,
-} from '../built-in/line-height-map';
+import { LINE_HEIGHT_OPTIONS, LINE_HEIGHT_STEPS } from '../built-in/line-height-map';
 
 defineOptions({ name: 'LineHeightAdjust' });
 
