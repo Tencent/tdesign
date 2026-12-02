@@ -23,8 +23,10 @@
         <FigmaGallery
           :manifest-url="galleryManifestUrl"
           :default-page="galleryDefaultPage"
+          :fallback-page="galleryDefaultPageMap[tab]"
           :figma-url="galleryFigmaUrl"
           :icon-mode="tab === 'icons'"
+          @page-change="handlePageChange"
         />
       </div>
 
@@ -178,7 +180,16 @@ const galleryDefaultPageMap: Record<ResourceTab, string> = {
   'web-chart': 'Styles 全局样式',
   icons: 'Icon 图标',
 };
-const galleryDefaultPage = computed(() => galleryDefaultPageMap[tab.value]);
+/** URL ?page=... 指定的目标页面：Figma 页面（page）的 key，即 manifest 中对应页面的 `key` 字段（如 `750-23479`）；未传时由 gallery 用 fallback 页 */
+const galleryDefaultPage = computed(() => {
+  const value = route.query.page;
+  return typeof value === 'string' ? value.trim() : '';
+});
+/** 画廊切页后回写当前 Figma 页面的 key，保证复制地址栏即可分享到当前页 */
+const handlePageChange = (pageKey: string) => {
+  if (typeof pageKey !== 'string' || !pageKey || route.query.page === pageKey) return;
+  router.replace({ query: { ...route.query, page: pageKey } });
+};
 /** 画布右下角「在 Figma 中打开」：源文件需要团队权限，统一跳到公开的 Community 页 */
 const galleryFigmaUrlMap: Record<ResourceTab, string> = {
   web: 'https://www.figma.com/community/file/1053279236128724321',
@@ -199,7 +210,7 @@ const isResourceTab = (value: unknown): value is ResourceTab =>
 const tab = computed<ResourceTab>({
   get: () => (isResourceTab(route.query.tab) ? route.query.tab : 'web'),
   set: (value: ResourceTab) => {
-    if (route.query.tab !== value) router.push({ query: { tab: value } });
+    if (route.query.tab !== value) router.push({ query: { ...route.query, tab: value } });
   },
 });
 const designContributor = computed<string[]>(() => {
