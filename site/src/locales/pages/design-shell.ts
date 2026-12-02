@@ -6,6 +6,8 @@ export default {
       feedback: "你可以将反馈建议发送至 tdesign{'@'}tencent.com 或提交",
       issue: 'issue',
       preview: '资源预览',
+      shareLinkCopied: '分享链接已复制',
+      shareLinkCopyFailed: '复制失败，请检查浏览器权限',
       contributors: '贡献者',
       status: {
         latest: '最新',
@@ -45,6 +47,8 @@ export default {
       feedback: "If you have any suggestions or feedback, please send an email to tdesign{'@'}tencent.com or submit an",
       issue: 'issue',
       preview: 'Resource Preview',
+      shareLinkCopied: 'Share link copied',
+      shareLinkCopyFailed: 'Copy failed. Please check your browser permissions.',
       contributors: 'Contributors',
       status: {
         latest: 'Latest',

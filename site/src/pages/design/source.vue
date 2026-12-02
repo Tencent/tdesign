@@ -26,7 +26,7 @@
           :fallback-page="galleryDefaultPageMap[tab]"
           :figma-url="galleryFigmaUrl"
           :icon-mode="tab === 'icons'"
-          @page-change="handlePageChange"
+          @share-link="handleShareLink"
         />
       </div>
 
@@ -90,6 +90,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, type CSSProperties } from 'vue';
+import { MessagePlugin } from 'tdesign-vue-next';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -185,10 +186,17 @@ const galleryDefaultPage = computed(() => {
   const value = route.query.page;
   return typeof value === 'string' ? value.trim() : '';
 });
-/** 画廊切页后回写当前 Figma 页面的 key，保证复制地址栏即可分享到当前页 */
-const handlePageChange = (pageKey: string) => {
-  if (typeof pageKey !== 'string' || !pageKey || route.query.page === pageKey) return;
-  router.replace({ query: { ...route.query, page: pageKey } });
+/** 生成指向当前 Figma 页面的分享链接并复制，不改动当前地址栏 */
+const handleShareLink = async (pageKey: string) => {
+  if (typeof pageKey !== 'string' || !pageKey) return;
+  const url = router.resolve({ query: { ...route.query, page: pageKey } }).href;
+  const shareUrl = new URL(url, window.location.origin).href;
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    MessagePlugin.success(t('source.shareLinkCopied'));
+  } catch {
+    MessagePlugin.error(t('source.shareLinkCopyFailed'));
+  }
 };
 /** 画布右下角「在 Figma 中打开」：源文件需要团队权限，统一跳到公开的 Community 页 */
 const galleryFigmaUrlMap: Record<ResourceTab, string> = {

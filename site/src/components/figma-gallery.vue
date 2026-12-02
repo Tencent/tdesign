@@ -210,6 +210,17 @@
           <t-button variant="text" size="small" :disabled="zoom === 'fit'" @click="zoom = 'fit'">{{
             t('figmaGallery.fitCanvas')
           }}</t-button>
+          <t-tooltip :content="t('figmaGallery.copyShareLink')">
+            <t-button
+              shape="square"
+              variant="text"
+              size="small"
+              :aria-label="t('figmaGallery.copyShareLink')"
+              @click="copyShareLink"
+            >
+              <template #icon><ShareIcon /></template>
+            </t-button>
+          </t-tooltip>
           <template v-if="figmaUrl">
             <span class="gallery__zoom-divider" />
             <t-button variant="text" size="small" :href="figmaUrl" target="_blank" rel="noopener noreferrer">
@@ -237,6 +248,7 @@ import {
   MenuFoldIcon,
   MenuUnfoldIcon,
   SearchIcon,
+  ShareIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from 'tdesign-icons-vue-next';
@@ -256,8 +268,8 @@ const props = defineProps({
   figmaUrl: { type: String, default: '' },
 });
 
-/** 当前页面变化时通知外部，参数是当前 Figma 页面的 key（用于回写 URL，便于分享） */
-const emit = defineEmits(['page-change']);
+/** 点击分享按钮时把当前 Figma 页面的 key 交给外部，由外部生成/复制分享链接 */
+const emit = defineEmits(['share-link']);
 
 const { t } = useI18n({ messages });
 
@@ -1245,14 +1257,17 @@ watch(
   },
 );
 
-// 换了页面：缩放回到适应画布，画布滚回左上角，并把当前 Figma 页面的 key 回写 URL（方便直接复制分享）
+function copyShareLink() {
+  if (activePage.value?.key) emit('share-link', activePage.value.key);
+}
+
+// 换了页面：缩放回到适应画布，画布滚回左上角
 watch(
-  () => activePage.value?.key,
-  (key) => {
+  () => activePage.value?.id,
+  () => {
     zoom.value = 'fit';
     pendingPick.value = null;
     canvasRef.value?.scrollTo(0, 0);
-    if (key) emit('page-change', key);
   },
 );
 
