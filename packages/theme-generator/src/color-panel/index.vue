@@ -376,7 +376,7 @@ const brandIndexes = ref<{ light: number; dark: number }>({
 });
 const currentBrandIdx = ref(7);
 const brandTokenMap = ref<TokenIndex[]>([]); // `-td-brand-x` 系列的 token 映射需要根据 brandIdx 动态计算；其它功能色都是固定的
-const grayMainColor = ref(getOptionFromLocal('gray') || getTokenValue('--td-gray-color-4'));
+const grayMainColor = ref(getOptionFromLocal('gray') || themeStore.defaultGrayColor);
 const successMainColor = ref(getOptionFromLocal('success') || getTokenValue('--td-success-color'));
 const errorMainColor = ref(getOptionFromLocal('error') || getTokenValue('--td-error-color'));
 const warningMainColor = ref(getOptionFromLocal('warning') || getTokenValue('--td-warning-color'));
@@ -459,7 +459,13 @@ function changeBrandColor(hex: string, trigger: 'update' | 'init' = 'update') {
     // 只在用户手动修改主题色时同步 stylesheet，避免覆盖内置主题自身的逻辑
     updateStyleSheetColor('brand', lightPalette, darkPalette, trigger);
     syncColorTokensToStyle(lightExtraTokens, darkExtraTokens);
-    changeNeutralColor(isGrayRelatedToTheme.value, trigger);
+  }
+
+  // 刷新时即使品牌色为默认值，也要恢复已启用的中性色跟随。
+  const isGrayLinked = isGrayRelatedToTheme.value;
+  if (shouldUpdateStyleSheet || isGrayLinked) {
+    // 未跟随时沿用初始化写入行为，保留已有的灰阶单项覆盖。
+    changeNeutralColor(isGrayLinked, isGrayLinked ? trigger : 'init');
   }
 
   updateBrandTokenMap();

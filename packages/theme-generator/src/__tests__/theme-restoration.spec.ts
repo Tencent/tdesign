@@ -45,6 +45,7 @@ import { getTokenValue } from '../common/utils';
 interface ColorState {
   grayMainColor: string;
   changeBrandColor: (hex: string) => void;
+  handleNeutralChange: (value: boolean) => void;
 }
 
 interface PresetState {
@@ -375,6 +376,8 @@ describe('theme restoration', () => {
 });
 
 describe('neutral color initialization', () => {
+  const grayTokens = Array.from({ length: 14 }, (_, index) => `--td-gray-color-${index + 1}`);
+
   it.each([
     { device: 'web', mode: 'light' },
     { device: 'mini-program', mode: 'light' },
@@ -394,6 +397,95 @@ describe('neutral color initialization', () => {
       expect(getTokenValue('--td-brand-color')).toBe('#f3b814');
     } finally {
       generator.unmount();
+    }
+  });
+
+  it.each(['web', 'mobile', 'mini-program'])(
+    '%s: restores a single gray override without tinting the palette',
+    async (device) => {
+      const first = createGenerator(device);
+      await settle();
+      state<ColorState>(first.findComponent(ColorPanel)).changeBrandColor('#f3b814');
+      await settle();
+      modifyToken('--td-gray-color-4', '#aabbcc');
+      const palette = snapshot(grayTokens);
+      expect(palette[3]).toBe('#aabbcc');
+      expect(getOptionFromLocal('gray')).toBeUndefined();
+      expect(getOptionFromLocal('neutral')).toBeUndefined();
+      first.unmount();
+
+      const second = createGenerator(device);
+      try {
+        await settle();
+        expect(snapshot(grayTokens)).toEqual(palette);
+        expect(JSON.parse(localStorage.getItem(CUSTOM_TOKEN_ID) ?? '{}')).toEqual({ '--td-gray-color-4': '#aabbcc' });
+      } finally {
+        second.unmount();
+      }
+    },
+  );
+
+  it.each(['web', 'mini-program'])(
+    '%s: restores gray following the default brand and preserves a single override',
+    async (device) => {
+      const first = createGenerator(device);
+      await settle();
+      const defaultPalette = snapshot(grayTokens);
+      state<ColorState>(first.findComponent(ColorPanel)).handleNeutralChange(true);
+      await settle();
+      const linkedPalette = snapshot(grayTokens);
+      expect(linkedPalette).not.toEqual(defaultPalette);
+      expect(getOptionFromLocal('color')).toBeUndefined();
+      expect(getOptionFromLocal('neutral')).toBe('true');
+      first.unmount();
+
+      const second = createGenerator(device);
+      await settle();
+      expect(snapshot(grayTokens)).toEqual(linkedPalette);
+      modifyToken('--td-gray-color-4', '#aabbcc');
+      const paletteWithOverride = snapshot(grayTokens);
+      expect(paletteWithOverride[3]).toBe('#aabbcc');
+      second.unmount();
+
+      const third = createGenerator(device);
+      try {
+        await settle();
+        expect(snapshot(grayTokens)).toEqual(paletteWithOverride);
+        expect(getOptionFromLocal('color')).toBeUndefined();
+        expect(getOptionFromLocal('neutral')).toBe('true');
+        expect(getOptionFromLocal('gray')).toBeUndefined();
+        expect(JSON.parse(localStorage.getItem(CUSTOM_TOKEN_ID) ?? '{}')).toEqual({ '--td-gray-color-4': '#aabbcc' });
+      } finally {
+        third.unmount();
+      }
+    },
+  );
+
+  it.each(['web', 'mini-program'])('%s: keeps an unlinked gray override when changing the brand', async (device) => {
+    const first = createGenerator(device);
+    try {
+      await settle();
+      const color = state<ColorState>(first.findComponent(ColorPanel));
+      color.changeBrandColor('#f3b814');
+      modifyToken('--td-gray-color-4', '#aabbcc');
+
+      color.changeBrandColor('#2ba471');
+      await settle();
+      expect(getTokenValue('--td-brand-color')).toBe('#2ba471');
+      expect(getTokenValue('--td-gray-color-4')).toBe('#aabbcc');
+      expect(getOptionFromLocal('neutral')).toBeUndefined();
+    } finally {
+      first.unmount();
+    }
+
+    const second = createGenerator(device);
+    try {
+      await settle();
+      expect(getTokenValue('--td-brand-color')).toBe('#2ba471');
+      expect(getTokenValue('--td-gray-color-4')).toBe('#aabbcc');
+      expect(JSON.parse(localStorage.getItem(CUSTOM_TOKEN_ID) ?? '{}')).toEqual({ '--td-gray-color-4': '#aabbcc' });
+    } finally {
+      second.unmount();
     }
   });
 
