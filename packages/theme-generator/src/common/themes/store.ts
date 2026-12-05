@@ -1,5 +1,7 @@
 import { reactive } from 'vue';
 
+import { getTokenValue } from '../utils';
+
 import { DEFAULT_THEME_META, TDESIGN_WEB_THEME } from './built-in';
 import { clearLocalTheme, getDefaultTheme, getOptionFromLocal, initThemeStyleSheet, updateLocalOption } from './core';
 
@@ -9,6 +11,7 @@ export interface ThemeStore {
   device: Device | string;
   theme: Theme;
   brandColor: string;
+  defaultGrayColor: string;
   refreshId: number;
   colorRefreshId: number;
   sizeRefreshId: number;
@@ -26,6 +29,7 @@ export const themeStore = reactive<ThemeStore>({
   device: 'web',
   theme: TDESIGN_WEB_THEME,
   brandColor: getOptionFromLocal('color') || DEFAULT_THEME_META.value,
+  defaultGrayColor: '',
   refreshId: 0, // 用于强制刷新绑定了 key 的组件 UI
   colorRefreshId: 0, // 颜色 token 变更后，通知消费方面板重新计算
   sizeRefreshId: 0, // 尺寸 token 变更后，通知消费方面板重新计算
@@ -33,6 +37,8 @@ export const themeStore = reactive<ThemeStore>({
   updateDevice(device: Device | string) {
     this.device = device;
     this.theme = getInitialTheme(device);
+    // Capture the generated palette's input before saved Token overrides are applied.
+    this.defaultGrayColor = getTokenValue('--td-gray-color-4');
     // 若用户未自定义过主题色，brandColor 跟随当前主题
     if (!getOptionFromLocal('color')) {
       this.brandColor = this.theme.value;
@@ -41,6 +47,7 @@ export const themeStore = reactive<ThemeStore>({
   updateTheme(theme: Theme) {
     this.theme = theme;
     initThemeStyleSheet(theme.enName, this.device);
+    this.defaultGrayColor = getTokenValue('--td-gray-color-4');
     clearLocalTheme();
     updateLocalOption('theme', theme.enName !== DEFAULT_THEME_META.enName ? theme.enName : null);
     this.updateBrandColor(theme.value);
