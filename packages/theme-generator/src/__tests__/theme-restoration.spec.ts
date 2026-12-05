@@ -54,7 +54,7 @@ interface PresetState {
 interface LineHeightState {
   tokenType: 'plus' | 'time';
   lineHeightValue: number;
-  handleChangeFontSize: (value: number) => void;
+  handleChangeFontSize: (value: string | number) => void;
 }
 function state<T>(wrapper: VueWrapper): T {
   return (wrapper.vm.$ as unknown as { setupState: T }).setupState;
@@ -297,6 +297,50 @@ describe('theme restoration', () => {
     expect(getTokenValue('--td-line-height-body-large')).toBe('25px');
     second.unmount();
   });
+  it('switches the fixed line-height selector back to a preset after a manual edit', async () => {
+    localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ 'line-height': 'plus_14' }));
+    const generator = createGenerator();
+    try {
+      await settle();
+      const panel = generator.findComponent(LineHeightAdjust);
+      const selector = panel.findComponent(SegmentSelection);
+      expect(selector.props('disabled')).toBe(true);
+
+      state<LineHeightState>(panel).handleChangeFontSize('12');
+      await settle();
+      expect(selector.props('modelValue')).toBe(4);
+      expect(selector.props('disabled')).toBe(false);
+      expect(getOptionFromLocal('line-height')).toBe('plus_12');
+      expect(getTokenValue('--td-line-height-body-large')).toBe('28px');
+    } finally {
+      generator.unmount();
+    }
+  });
+
+  it('clears equal font and radius overrides when selecting those presets', async () => {
+    localStorage.setItem(
+      CUSTOM_TOKEN_ID,
+      JSON.stringify({
+        '--td-font-size-body-large': '17px',
+        '--td-radius-default': '6px',
+        '--td-gray-color-4': '#aabbcc',
+      }),
+    );
+    const generator = createGenerator();
+    try {
+      await settle();
+      selectPreset(generator.findComponent(FontSizeAdjust), 4);
+      selectPreset(generator.findComponent(RadiusPanel), 5);
+      await settle();
+      expect(getTokenValue('--td-font-size-body-large')).toBe('17px');
+      expect(getTokenValue('--td-radius-default')).toBe('6px');
+      expect(getTokenValue('--td-gray-color-4')).toBe('#aabbcc');
+      expect(JSON.parse(localStorage.getItem(CUSTOM_TOKEN_ID) ?? '{}')).toEqual({ '--td-gray-color-4': '#aabbcc' });
+    } finally {
+      generator.unmount();
+    }
+  });
+
   it('clears a saved shadow override equal to the reselected preset', async () => {
     const preset = ShadowSelectType.Super_Deep;
     localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ shadow: preset }));

@@ -115,7 +115,14 @@ import {
 
 import { SegmentSelection, SizeSlider } from '@/common/components';
 import { useLang } from '@/common/i18n';
-import { getOptionFromLocal, modifyToken, restoreLineHeightOption, updateLocalOption } from '@/common/themes';
+import {
+  applyTokenToStyle,
+  getOptionFromLocal,
+  modifyToken,
+  restoreLineHeightOption,
+  updateLocalOption,
+  updateLocalToken,
+} from '@/common/themes';
 import { getTokenValue, handleAttach } from '@/common/utils';
 
 import { FONT_SIZE_LABELS, FONT_SIZE_OPTIONS, FONT_SIZE_STEPS, FONT_SIZE_TOKEN_LIST } from '../built-in/font-map';
@@ -161,8 +168,9 @@ function handleStepChange(v: string | number | undefined) {
 
   if (!FONT_SIZE_STEPS[Number(v)]) return;
   const newSteps = FONT_SIZE_STEPS[Number(v)];
-  newSteps.map(({ name, value }) => {
-    modifyToken(name, value, isCustom);
+  newSteps.forEach(({ name, value }) => {
+    applyTokenToStyle(name, value);
+    updateLocalToken(name, null);
     const i = tokenTypeList.value.findIndex((token) => token.label === name);
     if (i !== -1) tokenTypeList.value[i].value = value;
   });

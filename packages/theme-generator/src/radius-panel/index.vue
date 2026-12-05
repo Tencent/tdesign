@@ -87,7 +87,14 @@ import { List as TList, ListItem as TListItem, Popup as TPopup } from 'tdesign-v
 
 import { SegmentSelection, SizeSlider } from '@/common/components';
 import { useLang } from '@/common/i18n';
-import { CUSTOM_EXTRA_ID, getOptionFromLocal, modifyToken, updateLocalOption } from '@/common/themes';
+import {
+  applyTokenToStyle,
+  CUSTOM_EXTRA_ID,
+  getOptionFromLocal,
+  modifyToken,
+  updateLocalOption,
+  updateLocalToken,
+} from '@/common/themes';
 import { handleAttach } from '@/common/utils';
 
 import { RADIUS_LABELS, RADIUS_OPTIONS, RADIUS_PRESETS, RADIUS_TOKEN_LIST } from './built-in/radius-map';
@@ -139,7 +146,8 @@ function handleStepChange(val: string | number | undefined) {
   // 批量修改 radius
   radiusTypeList.value = radiusTypeList.value.map((item) => {
     const value = preset[item.token];
-    modifyToken(item.token, formattedRadius(value), isCustom);
+    applyTokenToStyle(item.token, formattedRadius(value));
+    updateLocalToken(item.token, null);
     return { ...item, value };
   });
 }

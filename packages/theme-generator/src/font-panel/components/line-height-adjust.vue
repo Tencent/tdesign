@@ -116,16 +116,20 @@ const isHover = ref<boolean | null>(null);
    例如：plus_8 和 time_1.5  */
 const savedLineHeight = parseLineHeightOption(getOptionFromLocal('line-height'));
 const tokenType = ref<'plus' | 'time'>(savedLineHeight?.type ?? 'plus'); // 固定（plus） or 递增（time）
-const savedStep = Object.keys(LINE_HEIGHT_STEPS).find(
-  (key) => LINE_HEIGHT_STEPS[Number(key)] === savedLineHeight?.value,
-);
-const step = ref(savedLineHeight?.type === 'plus' && !savedStep ? 6 : savedStep ? Number(savedStep) : 3);
+const savedStep = findLineHeightStep(savedLineHeight?.value);
+const step = ref(savedStep ?? (savedLineHeight?.type === 'plus' ? 6 : 3));
 const lineHeightValue = ref<string | number>(savedLineHeight?.value ?? LINE_HEIGHT_STEPS[3]);
 const lineHeightOptions = LINE_HEIGHT_OPTIONS;
 const lineHeightLabels: Record<number, string> = Object.fromEntries(
   LINE_HEIGHT_OPTIONS.map((item, index) => [index + 1, item.label]),
 );
-const segmentSelectionDisabled = ref(savedLineHeight?.type === 'plus' && !savedStep);
+const segmentSelectionDisabled = ref(savedLineHeight?.type === 'plus' && savedStep === undefined);
+
+function findLineHeightStep(value: number | undefined): number | undefined {
+  return Object.keys(LINE_HEIGHT_STEPS)
+    .map(Number)
+    .find((step) => LINE_HEIGHT_STEPS[step] === value);
+}
 
 function handleStepChange(v: string | number | undefined) {
   if (v === undefined || !LINE_HEIGHT_STEPS[Number(v)]) return;
@@ -158,8 +162,10 @@ function handleChangeFontSize(v: string | number) {
   updateLineHeightTokens(v, tokenType.value);
   updateLocalOption('line-height', `${isTimeCalc ? 'time' : 'plus'}_${v}`);
 
-  if (!isTimeCalc && !(Object.values(LINE_HEIGHT_STEPS) as (string | number)[]).includes(v)) {
-    segmentSelectionDisabled.value = true;
+  if (!isTimeCalc) {
+    const presetStep = findLineHeightStep(Number(v));
+    step.value = presetStep ?? 6;
+    segmentSelectionDisabled.value = presetStep === undefined;
   }
 }
 </script>
