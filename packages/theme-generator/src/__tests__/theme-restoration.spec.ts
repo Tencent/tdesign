@@ -264,6 +264,65 @@ describe('theme restoration', () => {
       second.unmount();
     });
   }
+  it.each(['light', 'dark'])(
+    '%s: preserves an explicitly empty shadow and restores its preset on selection',
+    async (mode) => {
+      document.documentElement.setAttribute('theme-mode', mode);
+      const first = createGenerator();
+      await settle();
+      const panel = first.findComponent(ShadowPanel);
+      selectPreset(panel, 4);
+      await settle();
+      const otherShadows = snapshot(['--td-shadow-1', '--td-shadow-2']);
+      const card = panel
+        .findAllComponents({ name: 'ShadowCard' })
+        .find((card) => card.props('detail').label === 'shadow-3');
+      card?.vm.$emit('change', []);
+      await settle();
+      expect(getTokenValue('--td-shadow-3')).toBe('none');
+      expect(JSON.parse(localStorage.getItem(CUSTOM_TOKEN_ID) ?? '{}')['--td-shadow-3']).toBe('none');
+      first.unmount();
+
+      const second = createGenerator();
+      try {
+        await settle();
+        const restored = second.findComponent(ShadowPanel);
+        const emptyCard = restored
+          .findAllComponents({ name: 'ShadowCard' })
+          .find((card) => card.props('detail').label === 'shadow-3');
+        expect(emptyCard?.props('shadow')).toEqual([]);
+        expect(getTokenValue('--td-shadow-3')).toBe('none');
+        expect(snapshot(['--td-shadow-1', '--td-shadow-2'])).toEqual(otherShadows);
+        selectPreset(restored, 4);
+        await settle();
+        expect(getTokenValue('--td-shadow-3')).not.toBe('none');
+        expect(JSON.parse(localStorage.getItem(CUSTOM_TOKEN_ID) ?? '{}')['--td-shadow-3']).toBeUndefined();
+      } finally {
+        second.unmount();
+      }
+    },
+  );
+
+  it.each(['plus_8', 'time_1.5'])(
+    '%s: refreshes the line-height preview after a font preset change',
+    async (formula) => {
+      localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ 'line-height': formula }));
+      const generator = createGenerator();
+      try {
+        await settle();
+        const preview = () =>
+          generator.findComponent(LineHeightAdjust).get('.code').element.nextElementSibling as HTMLElement;
+        expect(preview().style.lineHeight).toBe(getTokenValue('--td-line-height-body-small'));
+        selectPreset(generator.findComponent(FontSizeAdjust), 4);
+        await settle();
+        expect(getTokenValue('--td-line-height-body-small')).toBe(formula === 'plus_8' ? '21px' : '19.5px');
+        expect(preview().style.lineHeight).toBe(getTokenValue('--td-line-height-body-small'));
+      } finally {
+        generator.unmount();
+      }
+    },
+  );
+
   it('restores explicitly selected default presets on TCloud', async () => {
     localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ theme: 'TCloud', font: 4, radius: 5, shadow: 4 }));
     const first = createGenerator();
@@ -336,6 +395,41 @@ describe('theme restoration', () => {
       expect(getTokenValue('--td-radius-default')).toBe('6px');
       expect(getTokenValue('--td-gray-color-4')).toBe('#aabbcc');
       expect(JSON.parse(localStorage.getItem(CUSTOM_TOKEN_ID) ?? '{}')).toEqual({ '--td-gray-color-4': '#aabbcc' });
+    } finally {
+      generator.unmount();
+    }
+  });
+
+  it('clears equal overrides by clicking the currently selected font and radius options', async () => {
+    localStorage.setItem(CUSTOM_OPTIONS_ID, JSON.stringify({ font: 4, radius: 5 }));
+    localStorage.setItem(
+      CUSTOM_TOKEN_ID,
+      JSON.stringify({ '--td-font-size-body-large': '17px', '--td-radius-default': '6px' }),
+    );
+    const generator = createGenerator();
+    try {
+      await settle();
+      for (const [component, label] of [
+        [FontSizeAdjust, '大号'],
+        [RadiusPanel, '超大'],
+      ] as const) {
+        const selector = generator.findComponent(component).findComponent(SegmentSelection);
+        await selector.get('.t-input').trigger('click');
+        await settle();
+        const option = await vi.waitFor(() => {
+          const element = Array.from(document.querySelectorAll('.t-select-option')).find(
+            (element) => element.textContent?.trim() === label,
+          );
+          expect(element).toBeDefined();
+          return element;
+        });
+        option?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await settle();
+        expect(selector.emitted('update:modelValue')).toHaveLength(1);
+      }
+      expect(JSON.parse(localStorage.getItem(CUSTOM_TOKEN_ID) ?? '{}')).toEqual({});
+      expect(getTokenValue('--td-font-size-body-large')).toBe('17px');
+      expect(getTokenValue('--td-radius-default')).toBe('6px');
     } finally {
       generator.unmount();
     }
@@ -437,10 +531,40 @@ describe('neutral color initialization', () => {
       await settle();
       getColorGradations.mockClear();
       color.changeBrandColor('#f3b814');
-      expect(getColorGradations).toHaveBeenCalledWith({ colors: [expectedGray], step: 14 });
+      expect(getColorGradations.mock.calls.some(([options]) => options.step === 14)).toBe(false);
+      expect(getTokenValue('--td-gray-color-4')).toBe(expectedGray);
       expect(getTokenValue('--td-brand-color')).toBe('#f3b814');
     } finally {
       generator.unmount();
+    }
+  });
+
+  it.each([
+    { device: 'web', mode: 'light' },
+    { device: 'web', mode: 'dark' },
+    { device: 'mini-program', mode: 'light' },
+    { device: 'mini-program', mode: 'dark' },
+  ])('$device/$mode: keeps the unlinked built-in palette after reload', async ({ device, mode }) => {
+    document.documentElement.setAttribute('theme-mode', mode);
+    const first = createGenerator(device);
+    await settle();
+    const builtInPalette = snapshot(grayTokens);
+    const color = state<ColorState>(first.findComponent(ColorPanel));
+    color.handleNeutralChange(true);
+    await settle();
+    color.handleNeutralChange(false);
+    await settle();
+    expect(snapshot(grayTokens)).toEqual(builtInPalette);
+    expect(getOptionFromLocal('gray')).toBeUndefined();
+    first.unmount();
+
+    const second = createGenerator(device);
+    try {
+      await settle();
+      expect(snapshot(grayTokens)).toEqual(builtInPalette);
+      expect(getOptionFromLocal('neutral')).toBeUndefined();
+    } finally {
+      second.unmount();
     }
   });
 

@@ -353,6 +353,7 @@ import { ALL_PRESET_COLORS, DEFAULT_COLORS, RECOMMEND_COLORS, SCENE_COLORS } fro
 import ColorCollapse from './components/color-collapse/index.vue';
 import ColorColumn from './components/color-column/index.vue';
 
+import type { ColorUpdateOptions } from '@/common/themes';
 import type { TokenIndex } from '@/common/types';
 
 defineOptions({ name: 'ColorPanel' });
@@ -457,22 +458,34 @@ function changeBrandColor(hex: string, trigger: 'update' | 'init' = 'update') {
   const shouldUpdateStyleSheet = $brandColor.value != $theme.value.value || trigger === 'update';
   if (shouldUpdateStyleSheet) {
     // 只在用户手动修改主题色时同步 stylesheet，避免覆盖内置主题自身的逻辑
-    updateStyleSheetColor('brand', lightPalette, darkPalette, trigger);
+    updateStyleSheetColor('brand', lightPalette, darkPalette, { preserveOverrides: trigger === 'init' });
     syncColorTokensToStyle(lightExtraTokens, darkExtraTokens);
   }
 
   // 刷新时即使品牌色为默认值，也要恢复已启用的中性色跟随。
   const isGrayLinked = isGrayRelatedToTheme.value;
   if (shouldUpdateStyleSheet || isGrayLinked) {
-    // 未跟随时沿用初始化写入行为，保留已有的灰阶单项覆盖。
-    changeNeutralColor(isGrayLinked, isGrayLinked ? trigger : 'init');
+    // 恢复配置或未跟随品牌色时，保留已有的灰阶单项覆盖。
+    changeNeutralColor(isGrayLinked, { preserveOverrides: trigger === 'init' || !isGrayLinked });
   }
 
   updateBrandTokenMap();
 }
 
-function changeNeutralColor(related: boolean, trigger: 'update' | 'init' = 'update') {
+function changeNeutralColor(related: boolean, options: ColorUpdateOptions = {}) {
   updateLocalOption('neutral', related ? 'true' : null);
+  // 没有自定义中性色时，关闭跟随与刷新都恢复主题内置灰阶。
+  if (!related && !getOptionFromLocal('gray')) {
+    const readPalette = (css: string) =>
+      Array.from({ length: 14 }, (_, index) => {
+        const match = new RegExp(`--td-gray-color-${index + 1}:\\s*([^;]+);`).exec(css);
+        return match?.[1].trim() ?? '';
+      });
+    updateStyleSheetColor('gray', readPalette($theme.value.css.light), readPalette($theme.value.css.dark), options);
+    nextTick(refreshColorTokens);
+    return;
+  }
+
   const currentColor = related ? $brandColor.value : grayMainColor.value;
 
   // 格式校验：仅接受 3、6 或 8 位 HEX，允许省略 #。
@@ -486,7 +499,7 @@ function changeNeutralColor(related: boolean, trigger: 'update' | 'init' = 'upda
   const inputHex = `#${match[1]}`;
   if (!related) grayMainColor.value = inputHex;
   const palette = generateNeutralPalette(inputHex, related);
-  updateStyleSheetColor('gray', palette, palette, trigger);
+  updateStyleSheetColor('gray', palette, palette, options);
   nextTick(refreshColorTokens);
 }
 
@@ -496,11 +509,11 @@ function changeFunctionColor(hex: string, type: string, trigger: 'update' | 'ini
   }
   mainColorMap[type as FunctionColorType].value = hex;
   if (type === 'gray') {
-    changeNeutralColor(isGrayRelatedToTheme.value, trigger);
+    changeNeutralColor(isGrayRelatedToTheme.value, { preserveOverrides: trigger === 'init' });
     return;
   }
   const { lightPalette, darkPalette } = generateFunctionalPalette(hex);
-  updateStyleSheetColor(type, lightPalette, darkPalette, trigger);
+  updateStyleSheetColor(type, lightPalette, darkPalette, { preserveOverrides: trigger === 'init' });
   nextTick(refreshColorTokens);
 }
 

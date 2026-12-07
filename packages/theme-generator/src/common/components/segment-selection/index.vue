@@ -32,7 +32,6 @@
       class="segment-panel__select"
       :options="innerSelectOptions"
       @change="handleSelectChange"
-      :onPopupVisibleChange="handleVisibleChange"
       :keys="isEn ? { label: 'enLabel' } : undefined"
       v-model="step"
       :popup-props="{ attach: handleAttach }"
@@ -74,7 +73,16 @@ const emit = defineEmits<{
 const { isEn } = useLang();
 
 const step = ref(props.modelValue);
-const innerSelectOptions = ref(props.selectOptions);
+// Select does not emit change when the current option is clicked again.
+const innerSelectOptions = computed(() =>
+  props.selectOptions.map((option) => ({
+    ...option,
+    onClick: (e: MouseEvent) => {
+      if (!option.disabled) handleSelectChange(option.value, { e });
+    },
+  })),
+);
+let lastSelectEvent: Event | undefined;
 
 // 获取倒数第二个选项的 value 作为 Slider 的最大值（忽略自定义）
 const maxSliderValue = computed(() => {
@@ -110,18 +118,14 @@ watch(
   { immediate: true },
 );
 
-function handleSelectChange(value: unknown) {
+function handleSelectChange(value: unknown, context?: { e?: Event }) {
+  // Option clicks also emit change for different values; commit the same action once.
+  if (context?.e && context.e === lastSelectEvent) return;
+  lastSelectEvent = context?.e;
   if (typeof value === 'string' || typeof value === 'number' || value === undefined) {
     emit('update:modelValue', value);
   }
   emit('enable');
-}
-
-function handleVisibleChange(val: boolean) {
-  if (val && props.disabled) {
-    innerSelectOptions.value = props.selectOptions;
-    return;
-  }
 }
 
 function handleSliderChange(v: SliderValue) {

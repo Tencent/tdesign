@@ -130,6 +130,8 @@ import type { FontSizeToken } from '../built-in/font-map';
 
 defineOptions({ name: 'FontSizeAdjust' });
 
+const emit = defineEmits<{ change: [] }>();
+
 const { lang } = useLang();
 
 const step = ref<string | number>(getOptionFromLocal('font') || 3);
@@ -176,6 +178,7 @@ function handleStepChange(v: string | number | undefined) {
   });
 
   restoreLineHeightOption();
+  emit('change');
   initTokenList.value = JSON.parse(JSON.stringify(tokenTypeList.value));
   // 阶梯模式列表
   ladderTypeList.value = [];
@@ -233,6 +236,7 @@ function handleChangeFontSize(v: string | number, type: 'list' | 'token', tokenN
     modifyToken(tokenName, res);
   }
   restoreLineHeightOption();
+  emit('change');
 
   if (type === 'list') {
     // 阶梯模式需要修改所有对应该梯度的值

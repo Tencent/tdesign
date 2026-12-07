@@ -25,16 +25,7 @@ import {
 import { calculateLineHeightTokens } from './line-height';
 import { FONT_SIZE_STEPS } from './presets';
 
-import type {
-  BrandPalette,
-  Device,
-  Palette,
-  Theme,
-  ThemeCategory,
-  ThemeMode,
-  TokenIndex,
-  Trigger,
-} from '@/common/types';
+import type { BrandPalette, Device, Palette, Theme, ThemeCategory, ThemeMode, TokenIndex } from '@/common/types';
 
 const GENERATOR_ID = 'TDESIGN_GENERATOR_SYMBOL';
 
@@ -355,14 +346,16 @@ export function generateNeutralPalette(hex: string, isRelatedTheme: boolean): st
   }
 }
 
-/**
- * @param trigger - 触发类型
- */
+export interface ColorUpdateOptions {
+  /** Keep saved individual color tokens when applying a generated palette. */
+  preserveOverrides?: boolean;
+}
+
 export function updateStyleSheetColor(
   type: string,
   lightPalette: string[],
   darkPalette: string[],
-  trigger: Trigger,
+  { preserveOverrides = false }: ColorUpdateOptions = {},
 ): void {
   const styleSheet = appendStyleSheet(CUSTOM_THEME_ID);
   const darkStyleSheet = appendStyleSheet(CUSTOM_DARK_ID);
@@ -371,11 +364,10 @@ export function updateStyleSheetColor(
       const tokenName = `--td-${type}-color-${index + 1}`;
       const regExp = new RegExp(`${tokenName}:.*?;`, 'g');
       let replacement = `${tokenName}: ${color};`;
-      if (trigger === 'init') {
+      if (preserveOverrides) {
         // 确保不覆盖用户本地自定义的值
         replacement = `${tokenName}: ${getTokenFromLocal(tokenName) || color};`;
-      }
-      if (trigger === 'update') {
+      } else {
         updateLocalToken(tokenName, null); // 清除本地存储的颜色 Token
       }
       targetStyleSheet.textContent = targetStyleSheet.textContent?.replace(regExp, replacement) ?? '';

@@ -39,7 +39,7 @@
               border: isHover ? '1px solid var(--brand-main-hover)' : '1px solid transparent',
             }"
             ><div class="code">line-height = font size + {{ lineHeightValue }}</div>
-            <div :style="{ lineHeight: `${getTokenValue('--td-line-height-body-small')}` }">
+            <div :style="{ lineHeight: getPreviewLineHeight() }">
               {{ lang.font.lineHeightFixedDesc }}
             </div></t-list-item
           >
@@ -69,7 +69,7 @@
               border: isHover ? '1px solid var(--brand-main-hover)' : '1px solid transparent',
             }"
             ><div class="code">line-height = font size * {{ lineHeightValue }}</div>
-            <div :style="{ lineHeight: `${getTokenValue('--td-line-height-body-small')}` }">
+            <div :style="{ lineHeight: getPreviewLineHeight() }">
               {{ lang.font.lineHeightSteppedDesc }}
             </div></t-list-item
           >
@@ -108,6 +108,14 @@ import { getTokenValue, handleAttach } from '@/common/utils';
 import { LINE_HEIGHT_OPTIONS, LINE_HEIGHT_STEPS } from '../built-in/line-height-map';
 
 defineOptions({ name: 'LineHeightAdjust' });
+
+const props = defineProps<{ fontSizeRefreshId?: number }>();
+
+function getPreviewLineHeight() {
+  // Font edits update host CSS outside Vue; reread its final token when notified.
+  void props.fontSizeRefreshId;
+  return getTokenValue('--td-line-height-body-small');
+}
 
 const { lang } = useLang();
 

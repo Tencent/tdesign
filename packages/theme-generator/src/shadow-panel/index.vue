@@ -94,6 +94,7 @@ const forbidden = ref(
 
 // 拆分 box-shadow 的值 0 1px 10px rgba(0, 0, 0, 0.05), 0 4px 5px rgba(0, 0, 0, 8%), 0 2px 4px -1px rgba(0, 0, 0, 12%)
 function splitShadowValue(data: string): string[] {
+  if (!data.trim() || data.trim() === 'none') return [];
   const tempData = `${data},`;
   const shadows = tempData.split('),');
   return shadows
@@ -141,7 +142,9 @@ watch(shadowPalette, (palette) => {
     const current = splitShadowValue(getTokenValue(detail.token)).join(',');
     return shadow.join(',') !== current;
   });
-  changedShadows.forEach(({ detail, shadow }) => modifyToken(detail.token, shadow.join(','), forbidden.value));
+  changedShadows.forEach(({ detail, shadow }) =>
+    modifyToken(detail.token, shadow.join(',') || 'none', forbidden.value),
+  );
 });
 
 onMounted(() => {
