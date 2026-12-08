@@ -28,9 +28,10 @@ export const submodules = {
   },
   'tdesign-mobile-vue': {
     title: '## Vue3 for Mobile 发布',
-    changelogUrl: 'https://raw.githubusercontent.com/Tencent/tdesign-mobile-vue/refs/heads/main/CHANGELOG.md',
-    tagPrefix: '',
-    repo: 'Tencent/tdesign-mobile-vue',
+    changelogUrl:
+      'https://raw.githubusercontent.com/Tencent/tdesign-vue-next/refs/heads/main/packages/tdesign-mobile-vue/CHANGELOG.md',
+    tagPrefix: 'tdesign-mobile-vue@',
+    repo: 'Tencent/tdesign-vue-next',
   },
   'tdesign-flutter': {
     title: '## Flutter for Mobile 发布',
@@ -48,9 +49,10 @@ export const submodules = {
   },
   'tdesign-mobile-react': {
     title: '## React for Mobile 发布',
-    changelogUrl: 'https://raw.githubusercontent.com/Tencent/tdesign-mobile-react/refs/heads/main/CHANGELOG.md',
-    tagPrefix: '',
-    repo: 'Tencent/tdesign-mobile-react',
+    changelogUrl:
+      'https://raw.githubusercontent.com/Tencent/tdesign-react/refs/heads/main/packages/tdesign-mobile-react/CHANGELOG.md',
+    tagPrefix: 'tdesign-mobile-react@',
+    repo: 'Tencent/tdesign-react',
   },
   'tdesign-vue-starter': {
     title: '## Vue for Starter 发布 ',
