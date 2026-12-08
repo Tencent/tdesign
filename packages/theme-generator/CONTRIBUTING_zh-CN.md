@@ -63,11 +63,29 @@ graph TB
 
 1. **初始化**：根据本地存储的 `theme`（或默认主题），进行 CSS 模板挂载
 
-2. **配置恢复**：读取本地存储的 `tokens`，并还原用户的自定义修改
+2. **配置恢复**：在面板挂载前恢复 `options` 中的预设及 `tokens` 中的单项修改。字号及其单项覆盖先于行高计算；其余单项 Token 覆盖优先于预设。恢复过程不写入或清除本地缓存。
 
-3. **面板渲染**：各个 Panel 根据 `options` 确定初始化数值
+3. **面板渲染**：各个 Panel 根据已恢复的 CSS 和 `options` 确定初始化数值。选项的程序同步只更新显示；只有用户操作才写入配置。
 
 ## 😈 开发规范
+
+### 浏览器刷新回归
+
+修改预设、单项 Token、派生值或配置恢复逻辑后，运行组件测试及真实浏览器回归：
+
+```sh
+pnpm --filter @tdesign/theme-generator test
+pnpm --filter @tdesign/theme-generator exec playwright install chromium
+pnpm --filter @tdesign/theme-generator test:browser
+```
+
+浏览器脚本使用新构建的生产产物和隔离存储，检查 Web、Mobile、Mini Program、Uni App 参数及浅色／深色配置。每个场景连续整页刷新两次，比较 Token、实际计算样式、下拉档位、滑块位置、预览和缓存，并通过真实面板操作验证手调匹配预设、重选当前行高、灰阶撤销及阴影小数回填。
+
+Linux CI 可使用 `playwright install --with-deps chromium` 安装浏览器及系统依赖。已有 Chrome 时，也可设置 `PLAYWRIGHT_CHANNEL=chrome`。设备参数覆盖不代表原生小程序运行时测试。
+
+修改主题生成器、锁文件或浏览器工作流的 PR，会自动触发 `Theme Generator Browser Regression` 检查。
+
+### 代码规范
 
 1. **常量管理**：使用 `UPPER_CASE` 命名方式，独立存放在 JS 文件中，与 Vue 逻辑分离
 

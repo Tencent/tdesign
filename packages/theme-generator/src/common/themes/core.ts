@@ -8,6 +8,7 @@ import {
   clearLocalItem,
   downloadFile,
   getThemeMode,
+  getTokenValue,
   parseRootCss,
   setUpModeObserver,
 } from '../utils';
@@ -21,16 +22,10 @@ import {
   WEB_RECOMMEND_THEMES,
 } from './built-in';
 
-import type {
-  BrandPalette,
-  Device,
-  Palette,
-  Theme,
-  ThemeCategory,
-  ThemeMode,
-  TokenIndex,
-  Trigger,
-} from '@/common/types';
+import { calculateLineHeightTokens } from './line-height';
+import { FONT_SIZE_STEPS } from './presets';
+
+import type { BrandPalette, Device, Palette, Theme, ThemeCategory, ThemeMode, TokenIndex } from '@/common/types';
 
 const GENERATOR_ID = 'TDESIGN_GENERATOR_SYMBOL';
 
@@ -189,11 +184,13 @@ export function exportCustomStyleSheet(device: Device | string): void {
   downloadFile(blob, `theme.${fileSuffix}`);
 }
 
-export function modifyToken(tokenName: string, newVal: string, saveToLocal = true): void {
+// Apply CSS without changing persisted options or individual token overrides.
+export function applyTokenToStyle(tokenName: string, newVal: string): boolean {
   // 获取所有可能包含 token 的样式表
   const styleSheets = document.querySelectorAll(`#${CUSTOM_THEME_ID}, #${CUSTOM_DARK_ID}, #${CUSTOM_EXTRA_ID}`);
 
   let tokenFound = false;
+  let changed = false;
   styleSheets.forEach((styleSheet) => {
     // 匹配 `tokenName: <value>;`，容忍冒号后任意空白
     const reg = new RegExp(`${tokenName}:\\s*([^;]*);`);
@@ -211,12 +208,33 @@ export function modifyToken(tokenName: string, newVal: string, saveToLocal = tru
     styleSheet.textContent = styleSheet.textContent?.replace(replaceReg, `$1${newVal};`) ?? '';
     tokenFound = true;
 
-    updateLocalToken(tokenName, saveToLocal ? newVal : null);
+    changed = true;
   });
 
   if (!tokenFound) {
     console.warn(`CSS variable: ${tokenName} is not exist`);
   }
+  return changed;
+}
+
+export function modifyToken(tokenName: string, newVal: string, saveToLocal = true): void {
+  if (applyTokenToStyle(tokenName, newVal)) {
+    updateLocalToken(tokenName, saveToLocal ? newVal : null);
+  }
+}
+
+/** Apply calculated line heights; custom writers can avoid persistence during restoration. */
+export function updateLineHeightTokens(
+  commonVal: string | number,
+  type: 'plus' | 'time' = 'plus',
+  writeToken?: (name: string, value: string) => void,
+): void {
+  const fontSizes = Object.fromEntries(FONT_SIZE_STEPS[3].map(({ name }) => [name, getTokenValue(name)]));
+  const tokens = calculateLineHeightTokens(fontSizes, commonVal, type);
+  Object.entries(tokens).forEach(([name, value]) => {
+    if (writeToken) writeToken(name, value);
+    else modifyToken(name, value, false);
+  });
 }
 
 export function getOptionFromLocal(optionName: string): string | undefined {
@@ -243,7 +261,7 @@ export function getTokenFromLocal(tokenName?: string): Record<string, string> | 
  * @param value 传入 `null` 或 `undefined`，则表示清除掉之前的存储
  */
 export function updateLocalOption(optionName: string, value: string | number | null | undefined): void {
-  if (value) {
+  if (value !== null && value !== undefined && value !== '') {
     const options = localStorage.getItem(CUSTOM_OPTIONS_ID) || '{}';
     const optionObj = JSON.parse(options) as Record<string, string | number>;
     optionObj[optionName] = value;
@@ -328,14 +346,16 @@ export function generateNeutralPalette(hex: string, isRelatedTheme: boolean): st
   }
 }
 
-/**
- * @param trigger - 触发类型
- */
+export interface ColorUpdateOptions {
+  /** Keep saved individual color tokens when applying a generated palette. */
+  preserveOverrides?: boolean;
+}
+
 export function updateStyleSheetColor(
   type: string,
   lightPalette: string[],
   darkPalette: string[],
-  trigger: Trigger,
+  { preserveOverrides = false }: ColorUpdateOptions = {},
 ): void {
   const styleSheet = appendStyleSheet(CUSTOM_THEME_ID);
   const darkStyleSheet = appendStyleSheet(CUSTOM_DARK_ID);
@@ -344,11 +364,10 @@ export function updateStyleSheetColor(
       const tokenName = `--td-${type}-color-${index + 1}`;
       const regExp = new RegExp(`${tokenName}:.*?;`, 'g');
       let replacement = `${tokenName}: ${color};`;
-      if (trigger === 'init') {
+      if (preserveOverrides) {
         // 确保不覆盖用户本地自定义的值
         replacement = `${tokenName}: ${getTokenFromLocal(tokenName) || color};`;
-      }
-      if (trigger === 'update') {
+      } else {
         updateLocalToken(tokenName, null); // 清除本地存储的颜色 Token
       }
       targetStyleSheet.textContent = targetStyleSheet.textContent?.replace(regExp, replacement) ?? '';
