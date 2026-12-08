@@ -122,17 +122,19 @@ const contentStyle = computed<CSSProperties>(() => {
   };
 });
 
-watch(radiusTypeList, (list) => {
-  const existStep = RADIUS_PRESETS.find((steps) =>
-    list.every((item) => {
-      const expected = formattedRadius(steps[item.token]);
-      const current = typeof item.value === 'number' ? `${item.value}px` : item.value?.trim();
-      return current === expected;
-    }),
-  );
-
-  if (!existStep) segmentSelectionDisabled.value = true;
-});
+watch(
+  radiusTypeList,
+  (list) => {
+    if (!list.length || list.some(({ value }) => value === undefined)) return;
+    const presetIndex = RADIUS_PRESETS.findIndex((steps) =>
+      list.every((item) => formattedRadius(item.value).trim() === formattedRadius(steps[item.token])),
+    );
+    // Reconstruct the displayed preset from the actual supported tokens on edits and reload.
+    step.value = presetIndex < 0 ? 6 : presetIndex + 1;
+    segmentSelectionDisabled.value = presetIndex < 0;
+  },
+  { deep: true },
+);
 
 function handleStepChange(val: string | number | undefined) {
   if (val === undefined) return;
@@ -163,10 +165,6 @@ function handleChangeRadius(val: number | string, token: RadiusTokenItem['token'
   if (index < 0) return;
   radiusTypeList.value.splice(index, 1, { ...radiusTypeList.value[index], value: val });
   modifyToken(token, `${val}px`);
-
-  if (val !== RADIUS_PRESETS[Number(step.value) - 1]?.[token]) {
-    segmentSelectionDisabled.value = true;
-  }
 }
 
 function formattedRadius(radius: string | number | undefined): string {

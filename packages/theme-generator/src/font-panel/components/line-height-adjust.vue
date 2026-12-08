@@ -39,7 +39,7 @@
               border: isHover ? '1px solid var(--brand-main-hover)' : '1px solid transparent',
             }"
             ><div class="code">line-height = font size + {{ lineHeightValue }}</div>
-            <div :style="{ lineHeight: getPreviewLineHeight() }">
+            <div :style="{ lineHeight: previewLineHeight }">
               {{ lang.font.lineHeightFixedDesc }}
             </div></t-list-item
           >
@@ -69,7 +69,7 @@
               border: isHover ? '1px solid var(--brand-main-hover)' : '1px solid transparent',
             }"
             ><div class="code">line-height = font size * {{ lineHeightValue }}</div>
-            <div :style="{ lineHeight: getPreviewLineHeight() }">
+            <div :style="{ lineHeight: previewLineHeight }">
               {{ lang.font.lineHeightSteppedDesc }}
             </div></t-list-item
           >
@@ -111,11 +111,11 @@ defineOptions({ name: 'LineHeightAdjust' });
 
 const props = defineProps<{ fontSizeRefreshId?: number }>();
 
-function getPreviewLineHeight() {
-  // Font edits update host CSS outside Vue; reread its final token when notified.
-  void props.fontSizeRefreshId;
-  return getTokenValue('--td-line-height-body-small');
+const previewLineHeight = ref(getTokenValue('--td-line-height-body-small'));
+function refreshPreviewLineHeight() {
+  previewLineHeight.value = getTokenValue('--td-line-height-body-small');
 }
+watch(() => props.fontSizeRefreshId, refreshPreviewLineHeight);
 
 const { lang } = useLang();
 
@@ -147,6 +147,7 @@ function handleStepChange(v: string | number | undefined) {
 
   updateLocalOption('line-height', `plus_${lineHeightValue.value}`);
   updateLineHeightTokens(lineHeightValue.value, tokenType.value);
+  refreshPreviewLineHeight();
 }
 
 watch(tokenType, (type) => {
@@ -156,6 +157,7 @@ watch(tokenType, (type) => {
   segmentSelectionDisabled.value = false;
   updateLocalOption('line-height', `${type}_${lineHeightValue.value}`);
   updateLineHeightTokens(lineHeightValue.value, type);
+  refreshPreviewLineHeight();
 });
 
 function handleVisibleChange(v: boolean) {
@@ -169,6 +171,7 @@ function handleChangeFontSize(v: string | number) {
 
   updateLineHeightTokens(v, tokenType.value);
   updateLocalOption('line-height', `${isTimeCalc ? 'time' : 'plus'}_${v}`);
+  refreshPreviewLineHeight();
 
   if (!isTimeCalc) {
     const presetStep = findLineHeightStep(Number(v));

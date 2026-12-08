@@ -534,6 +534,11 @@ function recoverGradation(type: string) {
     changeBrandColor(brandInputColor.value);
     return;
   }
+  if (type === 'gray') {
+    // Undo only the individual overrides; keep the original built-in/custom/linked palette rule.
+    changeNeutralColor(isGrayRelatedToTheme.value);
+    return;
+  }
   changeFunctionColor(mainColorMap[type as FunctionColorType].value, type as FunctionColorType);
 }
 
