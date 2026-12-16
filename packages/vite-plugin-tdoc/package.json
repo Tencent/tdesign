@@ -1,0 +1,74 @@
+{
+  "name": "@tdesign/vite-plugin-tdoc",
+  "version": "1.0.0",
+  "description": "Vite plugin for transforming TDesign documentation Markdown into Vue components",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "tsdown --watch",
+    "build": "tsdown",
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --ext .ts src",
+    "dev:vue": "vite --config example/vue/vite.config.ts",
+    "build:vue": "vite build --config example/vue/vite.config.ts",
+    "dev:react": "vite --config example/react/vite.config.ts",
+    "build:react": "vite build --config example/react/vite.config.ts"
+  },
+  "dependencies": {
+    "diacritics": "^1.3.0",
+    "escape-html": "^1.0.3",
+    "markdown-it": "^12.3.0",
+    "markdown-it-anchor": "^8.4.1",
+    "markdown-it-attrs": "^4.1.0",
+    "markdown-it-container": "^3.0.0",
+    "markdown-it-emoji": "^2.0.0",
+    "markdown-it-toc-done-right": "^4.2.0",
+    "prismjs": "^1.29.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.20",
+    "@babel/preset-react": "^7.29.17",
+    "@types/markdown-it": "^12.2.3",
+    "@types/prismjs": "^1.26.6",
+    "@vitejs/plugin-react": "^4.7.0",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "gray-matter": "^4.0.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsdown": "^0.23.10",
+    "vue": "^3.5.42"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tencent/tdesign.git",
+    "directory": "packages/vite-plugin-tdoc"
+  },
+  "homepage": "https://github.com/Tencent/tdesign/blob/main/packages/vite-plugin-tdoc/README.md",
+  "keywords": [
+    "vite",
+    "vite-plugin",
+    "markdown",
+    "tdesign"
+  ],
+  "author": "TDesign"
+}

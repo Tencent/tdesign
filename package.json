@@ -15,7 +15,8 @@
     "lint": "pnpm -r run --if-present lint",
     "lint:fix": "pnpm -r run --if-present lint:fix",
     "build": "pnpm -r run --if-present build",
-    "prepare": "husky install"
+    "prepare": "husky install",
+    "build:vite-plugin-tdoc": "pnpm run --filter @tdesign/vite-plugin-tdoc build"
   },
   "license": "MIT",
   "dependencies": {
@@ -24,6 +25,9 @@
   "devDependencies": {
     "@commitlint/cli": "^8.2.0",
     "@commitlint/config-conventional": "^8.2.0",
+    "@types/node": "^22.15.3",
+    "@typescript-eslint/eslint-plugin": "^5.62.0",
+    "@typescript-eslint/parser": "^5.62.0",
     "cz-conventional-changelog": "^3.0.2",
     "eslint": "^7.32.0",
     "eslint-config-prettier": "^9.0.0",
@@ -35,7 +39,9 @@
     "rimraf": "^3.0.2",
     "stylelint": "^15.10.3",
     "stylelint-config-standard": "^34.0.0",
-    "stylelint-config-standard-less": "^2.0.0"
+    "stylelint-config-standard-less": "^2.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.3.1"
   },
   "engines": {
     "pnpm": ">=9.0.0"
