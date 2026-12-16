@@ -7,6 +7,7 @@
     "dev:theme-generator": "pnpm run --filter @tdesign/theme-generator dev",
     "build:components": "pnpm run --filter @tdesign/site-components build",
     "build:theme-generator": "pnpm run --filter @tdesign/theme-generator build",
+    "build:vite-plugin-tdoc": "pnpm run --filter @tdesign/vite-plugin-tdoc build",
     "build-watch:theme-generator": "pnpm run --filter @tdesign/theme-generator build:watch",
     "site": "pnpm run build:components && pnpm run --filter tdesign-site build",
     "site:preview": "pnpm run build:components && pnpm run --filter tdesign-site site:preview",
@@ -15,8 +16,7 @@
     "lint": "pnpm -r run --if-present lint",
     "lint:fix": "pnpm -r run --if-present lint:fix",
     "build": "pnpm -r run --if-present build",
-    "prepare": "husky install",
-    "build:vite-plugin-tdoc": "pnpm run --filter @tdesign/vite-plugin-tdoc build"
+    "prepare": "husky install"
   },
   "license": "MIT",
   "dependencies": {
