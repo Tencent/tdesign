@@ -18,4 +18,6 @@ static_site
 lib
 
 ## test
-coveragedocs/vite-plugin-tdoc-bugfix.md
+coverage
+docs/vite-plugin-tdoc-bugfix.md
+
