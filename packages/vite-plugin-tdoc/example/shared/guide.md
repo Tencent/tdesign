@@ -15,6 +15,7 @@ Features on this page:
 - A table of contents via `[[toc]]`
 - Emoji shortcodes like `:smile:`
 - Custom containers
+- Inline brace literals and API tables kept verbatim
 
 ## Custom containers
 
@@ -30,14 +31,14 @@ Watch out! This is a warning container.
 
 ```js {2}
 export function greet(name) {
-  const message = `Hello, ${name}!`
-  return message
+  const message = `Hello, ${name}!`;
+  return message;
 }
 ```
 
 ```ts
 interface User {
-  name: string
+  name: string;
 }
 ```
 
@@ -45,6 +46,24 @@ interface User {
 
 - [TDesign](https://tdesign.tencent.com/)
 - [Vite](https://vite.dev/)
+
+## Inline data in text
+
+Config objects written in prose stay verbatim, such as `{ a: 1 }`, `{ 0: 8, 640: 12, 1024: 16 }`, and nested `{ a: { b: 2 }, c: 3 }`.
+
+Attributes still work — this paragraph gets a class and a colon-valued style: {.demo-attrs style="color:red"}
+
+The next heading gets an id: {#demo-heading}
+
+API tables render brace types and escaped pipes correctly too:
+
+### Props
+
+| name      | type            | default | description                                                                    | required |
+| --------- | --------------- | ------- | ------------------------------------------------------------------------------ | -------- |
+| className | String          | -       | className of component                                                         | N        |
+| column    | Number / Object | 2       | Columns (e.g. `{ 0: 2, 640: 3, 1024: 4 }`), `number \| Record<number, number>` | N        |
+| gap       | Number / Object | 0       | Gap (e.g. `{ 0: 8, 640: 12, 1024: 16 }`), `number \| Record<number, number>`   | N        |
 
 ## A second heading
 
