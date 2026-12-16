@@ -30,7 +30,7 @@ function dedent(text: string): string {
 function testLine(line: string, regexp: RegExp, regionName: string, end = false): boolean {
   const [full, tag, name] = regexp.exec(line.trim()) || [];
 
-  return Boolean(full && tag && name === regionName && tag.match(end ? /^[Ee]nd ?[rR]egion$/ : /^[rR]egion$/));
+  return Boolean(full && tag && name === regionName && tag.match(end ? /^end ?region$/i : /^region$/i));
 }
 
 function findRegion(lines: string[], regionName: string): { start: number; end: number; regexp: RegExp } | null {
