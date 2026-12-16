@@ -10,6 +10,7 @@ import { componentPlugin } from './plugins/component';
 import { containerPlugin } from './plugins/containers';
 import { extractHeaderPlugin } from './plugins/header';
 import { highlight } from './plugins/highlight';
+import { attrsGuardPlugin } from './plugins/attrsGuard';
 import { highlightLinePlugin } from './plugins/highlightLines';
 import { hoistPlugin } from './plugins/hoist';
 import { lineNumberPlugin } from './plugins/lineNumbers';
@@ -44,6 +45,8 @@ export const createMarkdownRenderer = (options: MarkdownOptions = {}): InternalM
     })
     // 第三方插件
     .use(attrs, options.attrs)
+    // 避免正文中的 `{ a: 1 }` 等数据字面量被 attrs 误判为属性
+    .use(attrsGuardPlugin)
     .use(anchor, {
       slugify,
       permalink: anchor.permalink.ariaHidden({}),

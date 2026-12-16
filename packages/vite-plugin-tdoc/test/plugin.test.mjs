@@ -148,3 +148,52 @@ test('renders markdown table cells with inline code containing braces and pipes'
   assert.ok(html.includes('<code>{ 0: 2, 640: 3, 1024: 4 }</code>'));
   assert.ok(html.includes('<code>number | Record&lt;number, number&gt;</code>'));
 });
+
+test('does not treat brace literals in text as markdown-it-attrs attributes', () => {
+  const { markdownPlugin } = createPlugin();
+  const source = [
+    '普通文本 `{ a:1}`，以及 { 0: 8, 640: 12, 1024: 16 } 这样的字面量。',
+    '',
+    '合法的 class attrs 仍然生效：{.custom-class}',
+    '',
+    '合法的 id attrs 仍然生效：{#custom-id}',
+    '',
+    '```js {1,3}',
+    'const a = 1;',
+    'const b = 2;',
+    '```',
+  ].join('\n');
+
+  const { html } = markdownPlugin.transform(source, '/docs/attrs.md');
+
+  // 花括号字面量不应变成属性（否则会生成 <p a:1=""> 导致 JSX 构建失败）
+  assert.ok(!html.includes('a:1=""'));
+  assert.ok(!html.includes('0:=""'));
+  assert.ok(html.includes('<code>{ a:1}</code>'));
+  // 合法 attrs 与代码块行高亮仍然保留
+  assert.match(html, /class="custom-class"/);
+  assert.match(html, /id="custom-id"/);
+  assert.match(html, /highlight-lines/);
+});
+
+test('keeps legitimate attrs whose values contain colons', () => {
+  const { markdownPlugin } = createPlugin();
+  const source = [
+    '样式 {style="color:red"}',
+    '',
+    '带冒号值的 title {title="a:b"}',
+    '',
+    '嵌套数据字面量 { a: { b: 2 }, c: 3 } 原样保留',
+  ].join('\n');
+
+  const { html } = markdownPlugin.transform(source, '/docs/attrs-colons.md');
+
+  // 属性值中的冒号不应被误判为数据字面量，attrs 仍然生效
+  assert.match(html, /style="color:red"/);
+  assert.match(html, /title="a:b"/);
+  assert.ok(!html.includes('{style=&quot;'));
+  assert.ok(!html.includes('{title=&quot;'));
+  // 嵌套的数据字面量仍原样保留，不生成非法属性
+  assert.ok(html.includes('{ a: { b: 2 }, c: 3 }'));
+  assert.ok(!html.includes('a:=""'));
+});
