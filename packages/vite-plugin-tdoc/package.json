@@ -22,6 +22,7 @@
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown",
+    "pretest": "pnpm run build",
     "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --ext .ts src",
