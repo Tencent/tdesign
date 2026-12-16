@@ -35,13 +35,13 @@ function testLine(line: string, regexp: RegExp, regionName: string, end = false)
 
 function findRegion(lines: string[], regionName: string): { start: number; end: number; regexp: RegExp } | null {
   const regionRegexps = [
-    /^\/\/ ?#?((?:end)?region) ([\w*-]+)$/, // javascript, typescript, java
-    /^\/\* ?#((?:end)?region) ([\w*-]+) ?\*\/$/, // css, less, scss
-    /^#pragma ((?:end)?region) ([\w*-]+)$/, // C, C++
-    /^<!-- #?((?:end)?region) ([\w*-]+) -->$/, // HTML, markdown
+    /^\/\/ ?#?((?:end)?region) ([\w*-]+)$/, // JavaScript、TypeScript、Java
+    /^\/\* ?#((?:end)?region) ([\w*-]+) ?\*\/$/, // CSS、Less、SCSS
+    /^#pragma ((?:end)?region) ([\w*-]+)$/, // C、C++
+    /^<!-- #?((?:end)?region) ([\w*-]+) -->$/, // HTML、Markdown
     /^#((?:End )Region) ([\w*-]+)$/, // Visual Basic
-    /^::#((?:end)region) ([\w*-]+)$/, // Bat
-    /^# ?((?:end)?region) ([\w*-]+)$/, // C#, PHP, Powershell, Python, perl & misc
+    /^::#((?:end)region) ([\w*-]+)$/, // Bat 脚本
+    /^# ?((?:end)?region) ([\w*-]+)$/, // C#、PHP、PowerShell、Python、Perl 等
   ];
 
   let regexp: RegExp | null = null;
@@ -70,7 +70,7 @@ export const snippetPlugin = (md: MarkdownIt, srcDir = ''): void => {
     const pos = state.bMarks[startLine] + state.tShift[startLine];
     const max = state.eMarks[startLine];
 
-    // if it's indented more than 3 spaces, it should be a code block
+    // 缩进超过 3 个空格视为代码块
     if (state.sCount[startLine] - state.blkIndent >= 4) {
       return false;
     }
@@ -88,10 +88,10 @@ export const snippetPlugin = (md: MarkdownIt, srcDir = ''): void => {
     const end = state.skipSpacesBack(max, pos);
 
     /**
-     * raw path format: "/path/to/file.extension#region {meta}"
-     *    where #region and {meta} are optional
+     * 原始路径格式："/path/to/file.extension#region {meta}"
+     *    其中 #region 和 {meta} 可选
      *
-     * captures: ['/path/to/file.extension', 'extension', '#region', '{meta}']
+     * 捕获组：['/path/to/file.extension', 'extension', '#region', '{meta}']
      */
     const rawPathRegexp = /^(.+(?:\.([a-z]+)))(?:(#[\w-]+))?(?: ?({\d+(?:[,-]\d+)*}))?$/;
 

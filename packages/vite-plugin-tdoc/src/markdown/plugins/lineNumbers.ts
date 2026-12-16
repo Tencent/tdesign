@@ -1,7 +1,7 @@
 import type MarkdownIt from 'markdown-it';
 
-// markdown-it plugin for generating line numbers.
-// It depends on preWrapper plugin.
+// 生成行号的 markdown-it 插件。
+// 依赖 preWrapper 插件。
 
 export const lineNumberPlugin = (md: MarkdownIt): void => {
   const fence = md.renderer.rules.fence!;

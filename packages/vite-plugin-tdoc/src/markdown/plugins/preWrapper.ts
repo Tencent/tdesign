@@ -1,9 +1,9 @@
 import type MarkdownIt from 'markdown-it';
 
-// markdown-it plugin for wrapping <pre> ... </pre>.
+// 用于包裹 <pre> ... </pre> 的 markdown-it 插件。
 //
-// If your plugin was chained before preWrapper, you can add additional element directly.
-// If your plugin was chained after preWrapper, you can use these slots:
+// 如果插件在 preWrapper 之前链式调用，可以直接添加额外元素。
+// 如果插件在 preWrapper 之后调用，可以使用以下插槽：
 //   1. <!--beforebegin-->
 //   2. <!--afterbegin-->
 //   3. <!--beforeend-->

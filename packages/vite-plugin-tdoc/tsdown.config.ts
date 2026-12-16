@@ -7,7 +7,7 @@ export default defineConfig({
   dts: true,
   clean: true,
   outExtensions: ({ format }) => ({ js: format === 'cjs' ? '.cjs' : '.js' }),
-  // Bundle the emoji data JSON so the ESM output doesn't need import attributes.
+  // 把 emoji 数据 JSON 打包进产物，避免 ESM 输出需要 import 属性。
   deps: {
     alwaysBundle: ['markdown-it-emoji/lib/data/full.json'],
     onlyBundle: false,

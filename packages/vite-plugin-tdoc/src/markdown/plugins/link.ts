@@ -1,6 +1,6 @@
-// markdown-it plugin for:
-// 1. adding target="_blank" to external links
-// 2. normalize internal links to end with `.html`
+// markdown-it 插件：
+// 1. 给外部链接添加 target="_blank"
+// 2. 把内部链接规范化为以 `.html` 结尾
 
 import type MarkdownIt from 'markdown-it';
 
@@ -21,17 +21,15 @@ export const linkPlugin = (md: MarkdownIt, externalAttrs: Record<string, string>
           token.attrSet(key, val);
         });
       } else if (
-        // internal anchor links
+        // 内部锚点链接
         !url.startsWith('#') &&
-        // mail links
+        // 邮件链接
         !url.startsWith('mailto:')
       ) {
         // _normalizeHref(hrefAttr);
       }
 
-      // encode vite-specific replace strings in case they appear in URLs
-      // this also excludes them from build-time replacements (which injects
-      // <wbr/> and will break URLs)
+      // 对 URL 中 Vite 特有的替换字符串做编码，避免构建时被替换注入 <wbr/> 而破坏链接
       hrefAttr[1] = hrefAttr[1].replace(/\bimport\.meta/g, 'import%2Emeta').replace(/\bprocess\.env/g, 'process%2Eenv');
     }
     return self.renderToken(tokens, idx, options);
@@ -58,17 +56,17 @@ export const linkPlugin = (md: MarkdownIt, externalAttrs: Record<string, string>
       url = cleanUrl + parsed.search + parsed.hash;
     }
 
-    // ensure leading . for relative paths
+    // 相对路径确保以 . 开头
     if (!url.startsWith('/') && !/^\.\//.test(url)) {
       url = './' + url;
     }
 
-    // export it for existence check
+    // 导出以进行存在性检查
     const data = (md as MarkdownIt & { __data: { links?: string[] } }).__data;
     const links = (data.links ??= []);
     links.push(url.replace(/\.html$/, ''));
 
-    // markdown-it encodes the uri
+    // markdown-it 会对 URI 编码
     hrefAttr[1] = decodeURI(url);
   }
 };

@@ -41,8 +41,8 @@ export default defineConfig({
         },
       },
       transforms: {
-        // Turn markdown into a Vue SFC template. In a real docs site you would
-        // inject demo components here as well (see the site/plugins/tdoc plugin).
+        // 把 Markdown 转成 Vue SFC 模板。真实文档站还可以在这里注入示例组件
+        // （参见 site/plugins/tdoc 插件）。
         render({ source, md }) {
           const { content, data } = matter(source);
           const { html } = md.render(`${data.toc === false ? '' : '[toc]\n'}${content}`);

@@ -1,5 +1,4 @@
-// string.js slugify drops non ascii chars so we have to
-// use a custom implementation here
+// string.js 的 slugify 会丢弃非 ASCII 字符，因此这里自定义实现
 import { remove as removeDiacritics } from 'diacritics';
 
 // eslint-disable-next-line no-control-regex
@@ -8,15 +7,15 @@ const rSpecial = /[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'<>,.?/]+/g;
 
 export const slugify = (str: string): string =>
   removeDiacritics(str)
-    // Remove control characters
+    // 移除控制字符
     .replace(rControl, '')
-    // Replace special characters
+    // 替换特殊字符
     .replace(rSpecial, '-')
-    // Remove continuous separators
+    // 合并连续分隔符
     .replace(/\-{2,}/g, '-')
-    // Remove prefixing and trailing separators
+    // 移除首尾分隔符
     .replace(/^\-+|\-+$/g, '')
-    // ensure it doesn't start with a number (#121)
+    // 保证不以数字开头（#121）
     .replace(/^(\d)/, '_$1')
-    // lowercase
+    // 转为小写
     .toLowerCase();

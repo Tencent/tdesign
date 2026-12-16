@@ -2,17 +2,17 @@ import type MarkdownIt from 'markdown-it';
 
 import type { MarkdownData } from '../../types';
 
-// hoist <script> and <style> tags out of the returned html
-// so that they can be placed outside as SFC blocks.
+// 把 <script> 和 <style> 标签从返回的 html 中提取出来，
+// 以便作为 SFC 的独立块放到外面。
 export const hoistPlugin = (md: MarkdownIt): void => {
   const RE = /^<(script|style)(?=(\s|>|$))/i;
 
-  // Compose with an earlier html_block rule (e.g. componentPlugin's inline
-  // markdown parsing) instead of replacing it outright.
+  // 与之前的 html_block 规则（如 componentPlugin 的行内 Markdown 解析）组合，
+  // 而不是直接覆盖它。
   const previous = md.renderer.rules.html_block;
   md.renderer.rules.html_block = (tokens, idx, options, env, self) => {
     const content = tokens[idx].content;
-    // Read __data at render time: the wrapper resets it for every `render()` call.
+    // 在渲染时读取 __data：包装器会在每次 `render()` 调用时重置它。
     const data = (md as MarkdownIt & { __data: MarkdownData }).__data;
     if (data && RE.test(content.trim())) {
       (data.hoistedTags ??= []).push(content);

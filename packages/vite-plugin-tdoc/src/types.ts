@@ -14,18 +14,17 @@ export interface MarkdownData extends Record<string, unknown> {
 }
 
 /**
- * The markdown-it instance used by the plugin. Consumers may call `render()` with
- * the standard markdown-it signature (returning a string); the plugin's own wrapper
- * returns `{ html, data }` at runtime.
+ * 插件使用的 markdown-it 实例。调用方可以按标准 markdown-it 签名调用 `render()`（返回字符串），
+ * 插件自己的包装器在运行时返回 `{ html, data }`。
  */
-/** The markdown renderer passed to transform hooks. */
+/** 传给 transform 钩子的 markdown 渲染器。 */
 export interface MarkdownRenderer {
-  /** `render()` returns `{ html }`; other fields are markdown-it internals. */
+  /** `render()` 返回 `{ html }`；其他字段是 markdown-it 内部成员。 */
   render(this: unknown, src: string): { html: string };
   [key: string]: unknown;
 }
 
-/** The full internal renderer type (markdown-it wrapped with data helpers). */
+/** 完整的内部渲染器类型（markdown-it 加上数据辅助字段）。 */
 export type InternalMarkdownRenderer = Omit<MarkdownIt, 'render'> & {
   __data?: MarkdownData;
   loader?: { addDependency(src: string): void };
@@ -59,29 +58,29 @@ export interface AnchorPlugin {
 }
 
 export interface MarkdownOptions extends MarkdownIt.Options {
-  /** Register custom containers via markdown-it-container */
+  /** 通过 markdown-it-container 注册自定义容器 */
   container?: (md: MarkdownIt, container: unknown) => void;
-  /** markdown-it-attrs options */
+  /** markdown-it-attrs 选项 */
   attrs?: Record<string, unknown>;
-  /** markdown-it-anchor options */
+  /** markdown-it-anchor 选项 */
   anchor?: Record<string, unknown> & {
     config?: (anchor: AnchorPlugin) => Record<string, unknown>;
   };
-  /** markdown-it-toc-done-right options */
+  /** markdown-it-toc-done-right 选项 */
   toc?: Record<string, unknown>;
-  /** Attributes added to external links */
+  /** 添加到外部链接上的属性 */
   externalLinks?: Record<string, string>;
-  /** Custom markdown-it configuration hook */
+  /** 自定义 markdown-it 配置钩子 */
   config?: (md: MarkdownRenderer) => void;
-  /** Enable line numbers in code blocks */
+  /** 在代码块中显示行号 */
   lineNumbers?: boolean;
-  /** Hook called after the markdown renderer is created */
+  /** markdown 渲染器创建后调用的钩子 */
   init?: (context: { md: MarkdownRenderer }) => void;
 }
 
 export interface VitePluginTdocOptions {
   markdown?: MarkdownOptions;
-  /** Additional plugins returned before the markdown transform plugin */
+  /** 在 markdown 转换插件之前返回的其他插件 */
   plugins?: unknown[];
   transforms?: {
     before?: (context: TransformContext) => string | { code: string };

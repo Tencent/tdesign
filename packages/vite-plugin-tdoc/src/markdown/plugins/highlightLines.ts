@@ -1,6 +1,6 @@
 import type MarkdownIt from 'markdown-it';
 
-// Modified from https://github.com/egoist/markdown-it-highlight-lines
+// 修改自 https://github.com/egoist/markdown-it-highlight-lines
 
 const wrapperRE = /^<pre .*?><code>/;
 
@@ -10,8 +10,7 @@ export const highlightLinePlugin = (md: MarkdownIt): void => {
     const [tokens, idx, options] = args;
     const token = tokens[idx];
 
-    // due to use of markdown-it-attrs, the {0} syntax would have been converted
-    // to attrs on the token
+    // 由于使用了 markdown-it-attrs，`{0}` 语法已被转换为 token 上的属性
     const attr = token.attrs?.[0];
     if (!attr) {
       return fence(...args);

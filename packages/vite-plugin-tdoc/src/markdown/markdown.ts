@@ -26,10 +26,10 @@ export const createMarkdownRenderer = (options: MarkdownOptions = {}): InternalM
     ...options,
   }) as unknown as InternalMarkdownRenderer;
 
-  // disable info domain
+  // 禁用 info 域名
   md.linkify.tlds('.info', false);
 
-  // custom plugins
+  // 自定义插件
   md.use(componentPlugin)
     .use(highlightLinePlugin)
     .use(preWrapperPlugin)
@@ -42,7 +42,7 @@ export const createMarkdownRenderer = (options: MarkdownOptions = {}): InternalM
       rel: 'noopener noreferrer',
       ...options.externalLinks,
     })
-    // 3rd party plugins
+    // 第三方插件
     .use(attrs, options.attrs)
     .use(anchor, {
       slugify,
@@ -58,14 +58,14 @@ export const createMarkdownRenderer = (options: MarkdownOptions = {}): InternalM
     })
     .use(emoji);
 
-  // apply user config
+  // 应用用户配置
   options.config?.(md);
 
   if (options.lineNumbers) {
     md.use(lineNumberPlugin);
   }
 
-  // wrap render so that we can return both the html and extracted data.
+  // 包装 render，同时返回 html 和提取出的数据。
   const render = md.render;
   const wrappedRender = (src: string): MarkdownRenderResult => {
     md.__data = {};

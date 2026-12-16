@@ -9,11 +9,11 @@ export const containerPlugin = (md: MarkdownIt, userContainerOption?: ContainerO
     .use(...createContainer('info', 'INFO'))
     .use(...createContainer('warning', 'WARNING'))
     .use(...createContainer('danger', 'WARNING'))
-    // explicitly escape Vue syntax
+    // 显式转义 Vue 语法
     .use(container, 'v-pre', {
       render: (tokens: Token[], idx: number) => (tokens[idx].nesting === 1 ? `<div v-pre>\n` : `</div>\n`),
     });
-  // custom container render
+  // 自定义容器渲染
   userContainerOption?.(md, container);
 };
 

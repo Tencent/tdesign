@@ -5,28 +5,26 @@ import { HTML_OPEN_CLOSE_TAG_RE } from 'markdown-it/lib/common/html_re.js';
 
 import type MarkdownIt from 'markdown-it';
 
-// Replacing the default htmlBlock rule to allow using custom components at
-// root level
+// 替换默认的 htmlBlock 规则，使自定义组件可以出现在 Markdown 顶层
 
-// An array of opening and corresponding closing sequences for html tags,
-// last argument defines whether it can terminate a paragraph or not
+// HTML 标签的开始与结束序列数组，第三个参数表示是否能终止段落
 const HTML_SEQUENCES: Array<[RegExp, RegExp, boolean]> = [
   [/^<(script|pre|style)(?=(\s|>|$))/i, /<\/(script|pre|style)>/i, true],
   [/^<!--/, /-->/, true],
   [/^<\?/, /\?>/, true],
   [/^<![A-Z]/, />/, true],
   [/^<!\[CDATA\[/, /\]\]>/, true],
-  // PascalCase Components
+  // PascalCase 组件
   [/^<[A-Z]/, />/, true],
-  // custom elements with hyphens
+  // 带连字符的自定义元素
   [/^<\w+\-/, />/, true],
   [new RegExp('^</?(' + blockNames.join('|') + ')(?=(\\s|/?>|$))', 'i'), /^$/, true],
   [new RegExp(HTML_OPEN_CLOSE_TAG_RE.source + '\\s*$'), /^$/, false],
 ];
 
-// Raw-text elements must never have their content parsed as markdown.
+// 原始文本元素的内容不能被解析为 Markdown。
 const RAW_TEXT_ELEMENT_RE = /^<(script|pre|style|textarea)(?=[\s>])/i;
-// Inline tags whose text content is literal (e.g. `<code>{ a: 1 }</code>`).
+// 文本内容为字面量的行内标签（如 `<code>{ a: 1 }</code>`）。
 const RAW_INLINE_TAGS = new Set(['code', 'pre', 'script', 'style', 'textarea', 'kbd', 'samp']);
 
 export const componentPlugin = (md: MarkdownIt): void => {
@@ -39,9 +37,9 @@ export const componentPlugin = (md: MarkdownIt): void => {
       return defaultHtmlBlock?.(tokens, idx, options, env, self) ?? content;
     }
 
-    // Parse text between the tags as inline markdown, preserving tags verbatim.
-    // This mirrors the behavior of VitePress/VuePress so that code spans, links
-    // and emphasis inside component HTML work in Vue SFC templates.
+    // 把标签之间的文本按行内 Markdown 解析，标签本身原样保留。
+    // 与 VitePress/VuePress 行为一致，让组件 HTML 内的行内代码、链接和强调
+    // 在 Vue SFC 模板中也能正常工作。
     const parts = content.split(/(<[^>]*>)/g);
     let rawDepth = 0;
     return parts
@@ -59,8 +57,8 @@ export const componentPlugin = (md: MarkdownIt): void => {
           const inlineTokens = md.parseInline(part, env)[0];
           return inlineTokens?.children ? md.renderer.renderInline(inlineTokens.children, options, env) : part;
         } catch {
-          // A third-party inline plugin (e.g. markdown-it-attrs) can choke on
-          // `{ ... }` sequences. Keep the original text rather than breaking the build.
+          // 第三方行内插件（如 markdown-it-attrs）可能无法处理 `{ ... }`，
+          // 此处保留原始文本，避免整个构建失败。
           return part;
         }
       })
@@ -75,7 +73,7 @@ const htmlBlock = (state: StateBlock, startLine: number, endLine: number, silent
   let pos = state.bMarks[startLine] + state.tShift[startLine];
   let max = state.eMarks[startLine];
 
-  // if it's indented more than 3 spaces, it should be a code block
+  // 缩进超过 3 个空格视为代码块
   if (state.sCount[startLine] - state.blkIndent >= 4) {
     return false;
   }
@@ -101,14 +99,13 @@ const htmlBlock = (state: StateBlock, startLine: number, endLine: number, silent
   }
 
   if (silent) {
-    // true if this sequence can be a terminator, false otherwise
+    // 该序列能否作为结束标记，能则返回 true
     return HTML_SEQUENCES[i][2];
   }
 
   nextLine = startLine + 1;
 
-  // If we are here - we detected HTML block.
-  // Let's roll down till block end.
+  // 走到这里说明检测到了 HTML 块，继续向下扫描直到块结束。
   if (!HTML_SEQUENCES[i][1].test(lineText)) {
     for (; nextLine < endLine; nextLine++) {
       if (state.sCount[nextLine] < state.blkIndent) {

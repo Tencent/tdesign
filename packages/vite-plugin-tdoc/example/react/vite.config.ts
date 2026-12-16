@@ -39,8 +39,8 @@ export default defineConfig({
         },
       },
       transforms: {
-        // Turn markdown into a React component module. `after` receives the
-        // default render result ({ html }) when no custom `render` is defined.
+        // 把 Markdown 转成 React 组件模块。未定义自定义 `render` 时，
+        // `after` 收到的是默认渲染结果（{ html }）。
         after({ result, source }) {
           const { data } = matter(source);
           const html = typeof result === 'string' ? result : result.html;
@@ -50,7 +50,7 @@ export default defineConfig({
             `  return <article className="doc" dangerouslySetInnerHTML={{ __html: ${JSON.stringify(html)} }} />;`,
             '}',
           ].join('\n');
-          // Compile JSX to plain JS here: Vite/esbuild does not treat `.md` as JSX.
+          // 在这里把 JSX 编译为普通 JS：Vite/esbuild 不会把 `.md` 当作 JSX 处理。
           const compiled = transformSync(jsx, {
             babelrc: false,
             configFile: false,
@@ -60,9 +60,8 @@ export default defineConfig({
         },
       },
     }),
-    // `@vitejs/plugin-react` must not process `.md`: tdoc already compiles the
-    // generated JSX to plain JS with Babel, and running React Fast Refresh on
-    // the result produces a broken `var _c;` hoist that crashes at runtime.
+    // `@vitejs/plugin-react` 不能处理 `.md`：tdoc 已用 Babel 把生成的 JSX 编译成普通 JS，
+    // 再对结果执行 React Fast Refresh 会产生错误的 `var _c;` 变量提升，导致运行时崩溃。
     react({
       include: /\.(jsx|tsx|js|ts)$/,
     }),

@@ -42,7 +42,7 @@ function markdownPlugin(options: VitePluginTdocOptions): TdocPlugin {
   };
 }
 
-/** Returns the optional extra plugins followed by the markdown transform plugin. */
+/** 返回可选的其他插件，后跟 markdown 转换插件。 */
 export default function vitePluginTdoc(options: VitePluginTdocOptions = {}): TdocPlugin[] {
   const { plugins = [] } = options;
   return [...(plugins as TdocPlugin[]), markdownPlugin(options)];
