@@ -5,11 +5,13 @@ on:
     paths:
       - 'packages/site-components/**'
       - 'packages/theme-generator/**'
+      - 'packages/vite-plugin-tdoc/**'
   pull_request:
     branches: [main]
     paths:
       - 'packages/site-components/**'
       - 'packages/theme-generator/**'
+      - 'packages/vite-plugin-tdoc/**'
       - 'site/**'
 
 jobs:
@@ -28,9 +30,9 @@ jobs:
 
       - run: pnpm install
 
-      - run: pnpm --filter '@tdesign/site-components' --filter '@tdesign/theme-generator' run build
+      - run: pnpm --filter '@tdesign/site-components' --filter '@tdesign/theme-generator' --filter '@tdesign/vite-plugin-tdoc' run build
 
-      - run: pnpm dlx pkg-pr-new publish './packages/site-components' './packages/theme-generator'
+      - run: pnpm dlx pkg-pr-new publish './packages/site-components' './packages/theme-generator' './packages/vite-plugin-tdoc'
   
   build-tdesign-vue-site:
     if: github.repository == 'Tencent/tdesign' && github.event_name == 'pull_request'
