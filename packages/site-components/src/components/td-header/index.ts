@@ -4,7 +4,7 @@ import closeIcon from '@images/close.svg?raw';
 import fakeArrowIcon from '@images/fake-arrow.svg?raw';
 import githubIcon from '@images/github.svg?raw';
 import translateIcon from '@images/translate.svg?raw';
-import { isEn } from '@utils';
+import { getRepoName, isEn } from '@utils';
 import portalStyle from './portal.less?inline';
 import style from './style.less?inline';
 
@@ -196,15 +196,13 @@ export function gitPath(platform: string, framework: string): string {
   }
 
   // 组件库跳转
-  if (framework === 'site') {
-    return 'https://github.com/Tencent/tdesign';
-  } else if (platform === 'mobile') {
-    // mobile
-    return `https://github.com/Tencent/tdesign-${platform}-${framework}`;
-  } else {
-    // PC端/小程序/flutter 不再区分内外网仓库
-    return `https://github.com/Tencent/tdesign-${framework}`;
+  if (framework === 'site') return 'https://github.com/Tencent/tdesign';
+  if (platform === 'mobile') {
+    return framework.includes('react')
+      ? 'https://github.com/Tencent/tdesign-react'
+      : 'https://github.com/Tencent/tdesign-vue-next';
   }
+  return `https://github.com/Tencent/${getRepoName(framework)}`;
 }
 
 function renderLinks(host: HeaderHost, items: HeaderNavItem[], platform: string, framework: string) {

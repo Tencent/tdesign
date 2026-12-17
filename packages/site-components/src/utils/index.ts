@@ -119,6 +119,23 @@ export function isEn() {
   return getLang() === 'en';
 }
 
+// 组件库对应的 GitHub 仓库名，未列出的框架默认使用 tdesign-${framework}
+const repoNameMap: Record<string, string> = {
+  'mobile-vue': 'tdesign-vue-next',
+  'mobile-react': 'tdesign-react',
+  uniapp: 'tdesign-miniprogram',
+  'uniapp-chat': 'tdesign-miniprogram',
+  'miniprogram-chat': 'tdesign-miniprogram',
+  chat: 'tdesign-vue-next',
+  'vue-next-chat': 'tdesign-vue-next',
+  'react-chat': 'tdesign-react',
+  flutter: 'tdesign-flutter',
+};
+
+export function getRepoName(framework: string) {
+  return repoNameMap[framework] ?? `tdesign-${framework}`;
+}
+
 export function parseBoolean(value: unknown, defaultValue = true) {
   if (value === undefined) {
     return defaultValue;

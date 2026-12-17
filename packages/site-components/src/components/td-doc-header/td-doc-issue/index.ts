@@ -1,26 +1,33 @@
 import { html, define } from '@utils/hybrids';
+import { getRepoName } from '@utils';
 import style from './style.less?inline';
 import infoIcon from '@images/info.svg?raw';
 import checkIcon from '@images/check.svg?raw';
 import addIcon from '@images/add.svg?raw';
 
 // 已开源的不区分内外网 统一去外网 GitHub
-const issueUrlMap = {
-  vue: `https://github.com/Tencent/tdesign-vue/issues`,
-  react: `https://github.com/Tencent/tdesign-react/issues`,
-  'vue-next': `https://github.com/Tencent/tdesign-vue-next/issues`,
-  'mobile-vue': `https://github.com/Tencent/tdesign-mobile-vue/issues`,
-  'mobile-react': `https://github.com/Tencent/tdesign-mobile-react/issues`,
-  miniprogram: `https://github.com/Tencent/tdesign-miniprogram/issues`,
-  'miniprogram-chat': `https://github.com/Tencent/tdesign-miniprogram/issues`,
-  uniapp: `https://github.com/Tencent/tdesign-miniprogram/issues`,
-  'uniapp-chat': `https://github.com/Tencent/tdesign-miniprogram/issues`,
-  flutter: `https://github.com/Tencent/tdesing-flutter/issues`,
-  chat: `https://github.com/Tencent/tdesign-vue-next/issues`,
-  'react-chat': `https://github.com/Tencent/tdesign-react/issues`,
-};
+const issueFrameworks = [
+  'vue',
+  'react',
+  'vue-next',
+  'mobile-vue',
+  'mobile-react',
+  'miniprogram',
+  'miniprogram-chat',
+  'uniapp',
+  'uniapp-chat',
+  'flutter',
+  'chat',
+  'vue-next-chat',
+  'react-chat',
+] as const;
 
-type Framework = keyof typeof issueUrlMap;
+type Framework = (typeof issueFrameworks)[number];
+
+// 链接与 issue 数量查询共用同一份仓库映射
+const issueUrlMap = Object.fromEntries(
+  issueFrameworks.map((framework) => [framework, `https://github.com/Tencent/${getRepoName(framework)}/issues`]),
+) as Record<Framework, string>;
 type IssueState = 'open' | 'closed';
 
 interface IssueHost {
@@ -119,7 +126,7 @@ function isGithubSearchResponse(value: unknown): value is GithubSearchResponse {
 }
 
 function fetchGithubIssueNum(host: IssueHost & HTMLElement, name: string, state: IssueState, framework: string): void {
-  const issueUrl = getGithubIssueUrl(name, state, `tdesign-${framework}`);
+  const issueUrl = getGithubIssueUrl(name, state, getRepoName(framework));
   const cacheKey = `__tdesign_${framework}_${name}_${state}__`;
   const cache = sessionStorage.getItem(cacheKey);
 
