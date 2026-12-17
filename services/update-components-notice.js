@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const RELEASE_API = 'https://service-edbzjd6y-1257786608.hk.apigw.tencentcs.com/release/github-contributors/release';
+const RELEASE_API = 'https://1257786608-b35pypm2bf.ap-hongkong.tencentscf.com/github-contributors/release';
 
 const DEFAULT_RESPONSE = { vue: [], 'vue-next': [], react: [], miniprogram: [] };
 

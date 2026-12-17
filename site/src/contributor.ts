@@ -1,6 +1,6 @@
 import { isRecord } from '@/utils/type';
 
-const CONTRIBUTORS_API = 'https://service-edbzjd6y-1257786608.hk.apigw.tencentcs.com/release/github-contributors/list';
+const CONTRIBUTORS_API = 'https://1257786608-b35pypm2bf.ap-hongkong.tencentscf.com/github-contributors/list';
 
 interface Contributor {
   name: string;

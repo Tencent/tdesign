@@ -1,8 +1,7 @@
 // 官网静态数据接口基础地址。
 const SITE_INFO_BASE_URL = 'https://tdesign.gtimg.com/site/info';
 // GitHub 贡献者及版本发布数据接口基础地址。
-const COMMUNITY_RELEASE_BASE_URL =
-  'https://service-edbzjd6y-1257786608.hk.apigw.tencentcs.com/release/github-contributors';
+const COMMUNITY_RELEASE_BASE_URL = 'https://1257786608-b35pypm2bf.ap-hongkong.tencentscf.com/github-contributors';
 // 首页云函数接口基础地址。
 const CLOUD_FUNCTION_BASE_URL = 'https://1257786608-faj515jw5t-hk.scf.tencentcs.com';
 

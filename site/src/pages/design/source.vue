@@ -106,7 +106,7 @@ import FigmaGallery from '@/components/figma-gallery.vue';
 import { webSourceList, mobileSourceList, sourceDownloadUrl, webChartSourceList, iconSourceList } from '@/constants';
 import messages from '@/locales/pages/design-shell';
 
-const contributorsUrl = 'https://service-edbzjd6y-1257786608.hk.apigw.tencentcs.com/release/github-contributors/list';
+const contributorsUrl = 'https://1257786608-b35pypm2bf.ap-hongkong.tencentscf.com/github-contributors/list';
 
 type ResourceTab = 'web' | 'mobile' | 'web-chart' | 'icons';
 type SourceIcon = 'figma' | 'sketch' | 'xd' | 'axure' | 'codesign' | 'jssj' | 'pixso' | 'md' | 'mastergo' | 'ry';
@@ -393,10 +393,6 @@ onMounted(() => {
         box-sizing: border-box;
         padding: 1px;
         border-radius: 10px;
-
-        &[disabled] {
-          cursor: no-drop;
-        }
 
         &::after {
           content: '';
