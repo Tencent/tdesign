@@ -70,7 +70,7 @@ For TDesign's subsequent development plan, please refer to the [TDesign upcoming
 
 ### Comprehensive
 
-TDesign Support [Vue 2](https://tdesign.tencent.com/vue/)、[Vue 3](https://tdesign.tencent.com/vue-next/)、[React](https://tdesign.tencent.com/react/) components for Desktop Application and [Vue 3](https://tdesign.tencent.com/mobile-vue/overview)、[React](https://tdesign.tencent.com/mobile-react/)、[Wechat MiniProgram](https://tdesign.tencent.com/miniprogram/)、[Flutter](https://tdesign.tencent.com/flutter/)、[Uniapp](https://tdesign.tencent.com/uniapp/) components for Mobile Application.
+TDesign Support [Vue 2](https://tdesign.tencent.com/vue/)、[Vue 3](https://tdesign.tencent.com/vue-next/)、[React](https://tdesign.tencent.com/react/) components for Desktop Application and [Vue 3](https://tdesign.tencent.com/mobile-vue/)、[React](https://tdesign.tencent.com/mobile-react/)、[Wechat MiniProgram](https://tdesign.tencent.com/miniprogram/)、[Flutter](https://tdesign.tencent.com/flutter/)、[Uniapp](https://tdesign.tencent.com/uniapp/) components for Mobile Application.
 
 To improve collaboration efficiency between developers and designers, TDesign provides a wide variety of reusable design components such as [color systems](https://tdesign.tencent.com/design/color), [font system](https://tdesign.tencent.com/design/fonts), [motion design](https://tdesign.tencent.com/design/motion), [icons](https://tdesign.tencent.com/design/icon), and [layout](https://tdesign.tencent.com/design/layout). These components are compatible with popular design software like [Axure, Sketch, Figma, and Adobe XD](https://tdesign.tencent.com/source).
 
