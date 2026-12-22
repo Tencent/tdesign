@@ -1,0 +1,148 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+import type MarkdownIt from 'markdown-it';
+import type ParserBlock from 'markdown-it/lib/parser_block';
+import type Token from 'markdown-it/lib/token';
+
+function dedent(text: string): string {
+  const wRegexp = /^([ \t]*)(.*)\n/gm;
+  let match: RegExpExecArray | null;
+  let minIndentLength: number | null = null;
+
+  while ((match = wRegexp.exec(text)) !== null) {
+    const [indentation, content] = match.slice(1);
+    if (!content) continue;
+
+    const indentLength = indentation.length;
+    if (indentLength > 0) {
+      minIndentLength = minIndentLength !== null ? Math.min(minIndentLength, indentLength) : indentLength;
+    } else break;
+  }
+
+  if (minIndentLength) {
+    text = text.replace(new RegExp(`^[ \t]{${minIndentLength}}(.*)`, 'gm'), '$1');
+  }
+
+  return text;
+}
+
+function testLine(line: string, regexp: RegExp, regionName: string, end = false): boolean {
+  const [full, tag, name] = regexp.exec(line.trim()) || [];
+
+  return Boolean(full && tag && name === regionName && tag.match(end ? /^end ?region$/i : /^region$/i));
+}
+
+function findRegion(lines: string[], regionName: string): { start: number; end: number; regexp: RegExp } | null {
+  const regionRegexps = [
+    /^\/\/ ?#?((?:end)?region) ([\w*-]+)$/, // JavaScript、TypeScript、Java
+    /^\/\* ?#((?:end)?region) ([\w*-]+) ?\*\/$/, // CSS、Less、SCSS
+    /^#pragma ((?:end)?region) ([\w*-]+)$/, // C、C++
+    /^<!-- #?((?:end)?region) ([\w*-]+) -->$/, // HTML、Markdown
+    /^#((?:End )Region) ([\w*-]+)$/, // Visual Basic
+    /^::#((?:end)region) ([\w*-]+)$/, // Bat 脚本
+    /^# ?((?:end)?region) ([\w*-]+)$/, // C#、PHP、PowerShell、Python、Perl 等
+  ];
+
+  let regexp: RegExp | null = null;
+  let start = -1;
+
+  for (const [lineId, line] of lines.entries()) {
+    if (regexp === null) {
+      for (const reg of regionRegexps) {
+        if (testLine(line, reg, regionName)) {
+          start = lineId + 1;
+          regexp = reg;
+          break;
+        }
+      }
+    } else if (testLine(line, regexp, regionName, true)) {
+      return { start, end: lineId, regexp };
+    }
+  }
+
+  return null;
+}
+
+export const snippetPlugin = (md: MarkdownIt, srcDir = ''): void => {
+  const parser: ParserBlock.RuleBlock = (state, startLine, _endLine, silent) => {
+    const CH = '<'.charCodeAt(0);
+    const pos = state.bMarks[startLine] + state.tShift[startLine];
+    const max = state.eMarks[startLine];
+
+    // 缩进超过 3 个空格视为代码块
+    if (state.sCount[startLine] - state.blkIndent >= 4) {
+      return false;
+    }
+
+    for (let i = 0; i < 3; ++i) {
+      const ch = state.src.charCodeAt(pos + i);
+      if (ch !== CH || pos + i >= max) return false;
+    }
+
+    if (silent) {
+      return true;
+    }
+
+    const start = pos + 3;
+    const end = state.skipSpacesBack(max, pos);
+
+    /**
+     * 原始路径格式："/path/to/file.extension#region {meta}"
+     *    其中 #region 和 {meta} 可选
+     *
+     * 捕获组：['/path/to/file.extension', 'extension', '#region', '{meta}']
+     */
+    const rawPathRegexp = /^(.+(?:\.([a-z]+)))(?:(#[\w-]+))?(?: ?({\d+(?:[,-]\d+)*}))?$/;
+
+    const rawPath = state.src.slice(start, end).trim().replace(/^@/, srcDir).trim();
+    const [filename = '', extension = '', region = '', meta = ''] = (rawPathRegexp.exec(rawPath) || []).slice(1);
+
+    state.line = startLine + 1;
+
+    const token = state.push('fence', 'code', 0) as Token & { src?: string };
+    token.info = extension + meta;
+    token.src = path.resolve(filename) + region;
+    token.markup = '```';
+    token.map = [startLine, startLine + 1];
+
+    return true;
+  };
+
+  const fence = md.renderer.rules.fence!;
+  md.renderer.rules.fence = (...args) => {
+    const [tokens, idx] = args;
+    const token = tokens[idx] as Token & { src?: string };
+    const [src, regionName] = token.src ? token.src.split('#') : [''];
+
+    if (src) {
+      (md as MarkdownIt & { loader?: { addDependency(src: string): void } }).loader?.addDependency(src);
+      const isAFile = fs.lstatSync(src).isFile();
+      if (fs.existsSync(src) && isAFile) {
+        let content = fs.readFileSync(src, 'utf8');
+
+        if (regionName) {
+          const lines = content.split(/\r?\n/);
+          const region = findRegion(lines, regionName);
+
+          if (region) {
+            content = dedent(
+              lines
+                .slice(region.start, region.end)
+                .filter((line) => !region.regexp.test(line.trim()))
+                .join('\n'),
+            );
+          }
+        }
+
+        token.content = content;
+      } else {
+        token.content = isAFile ? `Code snippet path not found: ${src}` : `Invalid code snippet option`;
+        token.info = '';
+      }
+    }
+    return fence(...args);
+  };
+
+  md.block.ruler.before('fence', 'snippet', parser);
+};

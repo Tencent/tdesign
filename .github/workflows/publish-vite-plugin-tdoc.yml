@@ -1,0 +1,39 @@
+name: publish-vite-plugin-tdoc
+
+permissions:
+  contents: read
+  id-token: write
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+    paths:
+      - packages/vite-plugin-tdoc/package.json
+
+  workflow_dispatch:
+
+jobs:
+  publish-vite-plugin-tdoc:
+    if: github.event_name == 'workflow_dispatch' || (github.repository == 'Tencent/tdesign' && startsWith(github.head_ref, 'release/'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - run: pnpm install
+
+      - run: pnpm -F @tdesign/vite-plugin-tdoc run build
+
+      # 为了兼容 oidc 特指定 node 版本最小为 24
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Publish Package
+        run: pnpm -F @tdesign/vite-plugin-tdoc publish --no-git-checks
