@@ -122,14 +122,14 @@ div[name="DESIGN"] {
   }
 
   *:not(pre) > code {
-    position: relative;
-    top: -2.5px; // 实现视觉上的垂直居中
     margin: 0 2px;
     color: var(--error-8);
     background: var(--error-1);
     border-radius: 3px;
     padding: 2px 6px;
     font-size: 12px;
+    line-height: 16px;
+    vertical-align: 2px; // 实现视觉上的垂直居中，且不撑高正文行框
     word-break: break-word;
   }
 
