@@ -10,7 +10,7 @@
     <div class="font-content__content" :style="contentStyle">
       <div class="font-content__main">
         <p class="font-content__title">{{ lang.font.fontSize }}</p>
-        <font-size-adjust />
+        <font-size-adjust @change="fontSizeRefreshId++" />
       </div>
       <common-collapse v-if="!isMobile($device)">
         <template #round>
@@ -32,7 +32,7 @@
         <template #title>{{ lang.font.lineHeight }}</template>
         <template #subTitle>line-height</template>
         <template #content>
-          <line-height-adjust />
+          <line-height-adjust :fontSizeRefreshId="fontSizeRefreshId" />
         </template>
       </common-collapse>
       <common-collapse>
@@ -88,6 +88,8 @@ defineOptions({ name: 'FontPanel' });
 const props = defineProps<{
   top?: number;
 }>();
+
+const fontSizeRefreshId = ref(0);
 
 const { lang } = useLang();
 

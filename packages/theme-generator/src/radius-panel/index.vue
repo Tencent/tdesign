@@ -11,7 +11,8 @@
       <div class="radius-content__main">
         <p class="radius-content__title">{{ lang.borderRadius.radiusSize }}</p>
         <SegmentSelection
-          v-model="step"
+          :modelValue="step"
+          @update:modelValue="handleStepChange"
           :selectOptions="RADIUS_OPTIONS"
           :suspendedLabels="RADIUS_LABELS"
           :disabled="segmentSelectionDisabled"
@@ -27,7 +28,7 @@
           <t-list>
             <t-popup
               v-for="(token, idx) in radiusTypeList"
-              :key="idx"
+              :key="token.token"
               placement="left"
               showArrow
               trigger="click"
@@ -68,7 +69,7 @@
                   title="border-radius"
                   :sizeValue="token.value"
                   :disabled="token.token === '--td-radius-circle'"
-                  @changeSize="(v) => handleChangeRadius(v, idx)"
+                  @changeSize="(v) => handleChangeRadius(v, token.token)"
               /></template>
             </t-popup>
           </t-list>
@@ -86,10 +87,17 @@ import { List as TList, ListItem as TListItem, Popup as TPopup } from 'tdesign-v
 
 import { SegmentSelection, SizeSlider } from '@/common/components';
 import { useLang } from '@/common/i18n';
-import { CUSTOM_EXTRA_ID, getOptionFromLocal, modifyToken, updateLocalOption } from '@/common/themes';
+import {
+  applyTokenToStyle,
+  CUSTOM_EXTRA_ID,
+  getOptionFromLocal,
+  modifyToken,
+  updateLocalOption,
+  updateLocalToken,
+} from '@/common/themes';
 import { handleAttach } from '@/common/utils';
 
-import { RADIUS_LABELS, RADIUS_OPTIONS, RADIUS_STEP_ARRAY, RADIUS_TOKEN_LIST } from './built-in/radius-map';
+import { RADIUS_LABELS, RADIUS_OPTIONS, RADIUS_PRESETS, RADIUS_TOKEN_LIST } from './built-in/radius-map';
 import type { RadiusTokenItem } from './built-in/radius-map';
 
 defineOptions({ name: 'RadiusPanel' });
@@ -114,56 +122,49 @@ const contentStyle = computed<CSSProperties>(() => {
   };
 });
 
-watch(radiusTypeList, (list) => {
-  const currentRadiusList = list.map((v) => v.value);
-  const existStep = RADIUS_STEP_ARRAY.find((steps) => {
-    const arr = steps.filter((v, i) => {
-      const stepVal = typeof v === 'number' ? `${v}px` : v;
-      const currentRadius =
-        typeof currentRadiusList[i] === 'number' ? `${currentRadiusList[i]}px` : currentRadiusList[i]?.trim();
-      return stepVal === currentRadius;
-    });
-    return arr.length === steps.length;
-  });
+watch(
+  radiusTypeList,
+  (list) => {
+    if (!list.length || list.some(({ value }) => value === undefined)) return;
+    const presetIndex = RADIUS_PRESETS.findIndex((steps) =>
+      list.every((item) => formattedRadius(item.value).trim() === formattedRadius(steps[item.token])),
+    );
+    // Reconstruct the displayed preset from the actual supported tokens on edits and reload.
+    step.value = presetIndex < 0 ? 6 : presetIndex + 1;
+    segmentSelectionDisabled.value = presetIndex < 0;
+  },
+  { deep: true },
+);
 
-  if (!existStep) segmentSelectionDisabled.value = true;
-});
-
-watch(step, (val) => {
-  updateLocalOption('radius', val !== 3 ? val : null);
+function handleStepChange(val: string | number | undefined) {
+  if (val === undefined) return;
+  step.value = val;
+  updateLocalOption('radius', val);
   const isCustom = val === 6;
   segmentSelectionDisabled.value = isCustom;
-  if (!RADIUS_STEP_ARRAY[Number(val) - 1]) return;
+  const preset = RADIUS_PRESETS[Number(val) - 1];
+  if (!preset) return;
 
   // 批量修改 radius
-  radiusTypeList.value = radiusTypeList.value.map((item, index) => {
-    const preVal = RADIUS_STEP_ARRAY?.[Number(val) - 1]?.[index];
-    const formattedVal = typeof preVal === 'number' ? `${preVal}px` : String(preVal);
-    modifyToken(item.token, formattedVal, isCustom);
-
-    return {
-      ...item,
-      value: RADIUS_STEP_ARRAY[Number(val) - 1][index],
-    };
+  radiusTypeList.value = radiusTypeList.value.map((item) => {
+    const value = preset[item.token];
+    applyTokenToStyle(item.token, formattedRadius(value));
+    updateLocalToken(item.token, null);
+    return { ...item, value };
   });
-});
+}
 
 function handleVisibleChange(v: boolean, ctx: { trigger?: string }, idx: number) {
   if (v) hoverIdx.value = idx;
   if (!v && ctx.trigger === 'document' && hoverIdx.value === idx) hoverIdx.value = null;
 }
 
-function handleChangeRadius(val: number | string, idx: number) {
+function handleChangeRadius(val: number | string, token: RadiusTokenItem['token']) {
   // 修改单独的 radius
-  radiusTypeList.value.splice(idx, 1, {
-    ...radiusTypeList.value[idx],
-    value: val,
-  });
-  modifyToken(radiusTypeList.value[idx]['token'], `${val}px`);
-
-  if (val !== RADIUS_STEP_ARRAY[Number(step.value) - 1]?.[idx]) {
-    segmentSelectionDisabled.value = true;
-  }
+  const index = radiusTypeList.value.findIndex((item) => item.token === token);
+  if (index < 0) return;
+  radiusTypeList.value.splice(index, 1, { ...radiusTypeList.value[index], value: val });
+  modifyToken(token, `${val}px`);
 }
 
 function formattedRadius(radius: string | number | undefined): string {
@@ -181,10 +182,9 @@ function initRadiusToken() {
       const regex = new RegExp(`${v.token}\\s*:\\s*([^;]+);`);
       const match = regex.exec(radiusStyle?.innerText ?? '');
       // 获取 token 对应的实际值
-      if (match) v.value = match[1].trim();
-      return v;
+      return { ...v, value: match?.[1].trim() };
     })
-    .filter((v) => v.value !== null);
+    .filter((v) => v.value !== undefined);
 }
 
 onMounted(() => {

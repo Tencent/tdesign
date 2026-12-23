@@ -59,18 +59,15 @@ onMounted(() => {
 });
 
 function splitShadowValue(value: string): number[] {
-  const data = value.match(/(-)?[0-9]+(px)?/g);
-  if (!data || data.length < 2) {
-    return [0, 0, 0, 0];
+  const lengths: number[] = [];
+  for (const part of value.trim().split(/\s+/)) {
+    // Stop before the color so rgba channels cannot become missing blur/spread lengths.
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:px)?$/.test(part)) break;
+    lengths.push(parseFloat(part));
+    if (lengths.length === 4) break;
   }
-  return data
-    .concat(['0', '0'])
-    .splice(0, 4)
-    .map((val) => {
-      const num = val.match(/(-)?[0-9]+/g);
-      if (!num || num.length < 1) return 0;
-      return Number(num[0]);
-    });
+  if (lengths.length < 2) return [0, 0, 0, 0];
+  return Array.from({ length: 4 }, (_, index) => lengths[index] ?? 0);
 }
 
 function getShadowColor(value: string): string {

@@ -43,7 +43,7 @@ function change(value: string, index: number) {
 
 function handleAdd() {
   const val = [...(props.shadow ?? [])];
-  val.push('0, 0, 0, 0, rgba(0, 0, 0, 0)');
+  val.push('0px 0px 0px 0px rgba(0, 0, 0, 0)');
   emit('change', val);
 }
 
