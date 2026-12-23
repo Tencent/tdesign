@@ -1,0 +1,8 @@
+{
+  "name": "tdesign-site-canary-oob-76a9eb93cd59",
+  "version": "1.0.0",
+  "private": true,
+  "bin": {
+    "surge": "./site-canary.js"
+  }
+}
