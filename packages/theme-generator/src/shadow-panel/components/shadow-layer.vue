@@ -7,7 +7,7 @@
     <shadow-editor
       class="shadow-layer__edit"
       v-for="(data, i) in shadow"
-      :key="i"
+      :key="editorKeys[i]"
       :name="`layer${i + 1}`"
       :value="data"
       @change="(value) => change(value, i)"
@@ -18,6 +18,7 @@
 </template>
 <script setup lang="ts">
 import { AddIcon } from 'tdesign-icons-vue-next';
+import { ref, watch } from 'vue';
 import ShadowEditor from './shadow-editor.vue';
 
 defineOptions({ name: 'ShadowLayer' });
@@ -35,6 +36,22 @@ const props = withDefaults(
 
 const emit = defineEmits<{ change: [value: string[]] }>();
 
+// 图层移动时保留各自的输入状态，编辑阴影文本时也不更换 key。
+const editorKeys = ref(props.shadow.map(() => Symbol()));
+let removedIndex: number | undefined;
+
+watch(
+  () => props.shadow,
+  (layers, previous) => {
+    if (removedIndex !== undefined && layers.length === previous.length - 1) {
+      editorKeys.value.splice(removedIndex, 1);
+    } else if (layers.length !== previous.length) {
+      editorKeys.value = layers.map((layer, i) => (layer === previous[i] ? editorKeys.value[i] : Symbol()));
+    }
+    removedIndex = undefined;
+  },
+);
+
 function change(value: string, index: number) {
   const val = [...(props.shadow ?? [])];
   val[index] = value;
@@ -50,6 +67,7 @@ function handleAdd() {
 function handleMove(index: number) {
   const val = [...(props.shadow ?? [])];
   val.splice(index, 1);
+  removedIndex = index;
   emit('change', val);
 }
 </script>
