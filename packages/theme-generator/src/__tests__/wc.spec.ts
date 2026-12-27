@@ -21,7 +21,8 @@ vi.mock('../common/utils/animation', async (importOriginal) => {
 
 // 导入 wc-entry 会触发 customElements.define('td-theme-generator', ...)
 import '../wc-entry';
-import { themeStore } from '../common/themes';
+import { collectTokenIndexes, CUSTOM_DARK_ID, CUSTOM_THEME_ID, themeStore } from '../common/themes';
+import { appendStyleSheet } from '../common/utils';
 
 async function mountWC(attrs: Record<string, unknown> = {}) {
   const el = document.createElement('td-theme-generator');
@@ -63,6 +64,26 @@ describe('Web Component: <td-theme-generator>', () => {
     await nextTick();
     expect(themeStore.device).toBe('mobile');
     el.remove();
+  });
+
+  it('根元素切换 dark 类名时使用对应的功能色索引', () => {
+    const token = '--td-success-color-active';
+    const classes = document.documentElement.classList;
+    const wasDark = classes.contains('dark');
+    // Vitest 默认不加载 CSS 内容，分别提供移动端明暗主题中的成功色映射。
+    appendStyleSheet(CUSTOM_THEME_ID).textContent = `${token}: var(--td-success-color-6);`;
+    appendStyleSheet(CUSTOM_DARK_ID).textContent = `${token}: var(--td-success-color-4);`;
+
+    try {
+      classes.remove('dark');
+      expect(collectTokenIndexes([token])).toEqual([{ name: token, idx: 6 }]);
+      classes.add('dark');
+      expect(collectTokenIndexes([token])).toEqual([{ name: token, idx: 4 }]);
+      classes.remove('dark');
+      expect(collectTokenIndexes([token])).toEqual([{ name: token, idx: 6 }]);
+    } finally {
+      classes.toggle('dark', wasDark);
+    }
   });
 
   it('卸载元素后不抛错（disconnectedCallback）', async () => {
