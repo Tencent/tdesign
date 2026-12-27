@@ -379,7 +379,7 @@ export function syncColorTokensToStyle(lightTokenMap: TokenIndex[], darkTokenMap
  * 例如 `--td-brand-focus` ->  2
  */
 export function collectTokenIndexes(tokenArr: string[]): TokenIndex[] {
-  const isDarkMode = document.documentElement.getAttribute('theme-mode') === 'dark';
+  const isDarkMode = getThemeMode() === 'dark';
   const targetCss = document.querySelector(isDarkMode ? `#${CUSTOM_DARK_ID}` : `#${CUSTOM_THEME_ID}`);
 
   return tokenArr
