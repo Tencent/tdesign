@@ -2,7 +2,8 @@
   <div>
     <!-- 顶部调整 -->
     <SegmentSelection
-      v-model="step"
+      :modelValue="step"
+      @update:modelValue="handleStepChange"
       :selectOptions="FONT_SIZE_OPTIONS"
       :suspendedLabels="FONT_SIZE_LABELS"
       :disabled="segmentSelectionDisabled"
@@ -114,13 +115,22 @@ import {
 
 import { SegmentSelection, SizeSlider } from '@/common/components';
 import { useLang } from '@/common/i18n';
-import { getOptionFromLocal, modifyToken, updateLocalOption } from '@/common/themes';
+import {
+  applyTokenToStyle,
+  getOptionFromLocal,
+  modifyToken,
+  restoreLineHeightOption,
+  updateLocalOption,
+  updateLocalToken,
+} from '@/common/themes';
 import { getTokenValue, handleAttach } from '@/common/utils';
 
 import { FONT_SIZE_LABELS, FONT_SIZE_OPTIONS, FONT_SIZE_STEPS, FONT_SIZE_TOKEN_LIST } from '../built-in/font-map';
 import type { FontSizeToken } from '../built-in/font-map';
 
 defineOptions({ name: 'FontSizeAdjust' });
+
+const emit = defineEmits<{ change: [] }>();
 
 const { lang } = useLang();
 
@@ -137,34 +147,39 @@ interface LadderItem {
   isBold?: boolean;
 }
 const ladderTypeList = ref<LadderItem[]>([]);
-const initLadderList = ref<LadderItem[]>([]);
+watch(
+  tokenTypeList,
+  (list) => {
+    const availableTokens = list.filter(({ value }) => value?.trim());
+    if (!availableTokens.length) return;
+    const preset = Object.entries(FONT_SIZE_STEPS).find(([, tokens]) =>
+      availableTokens.every(({ label, value }) => tokens.find(({ name }) => name === label)?.value === value?.trim()),
+    );
+    // Display the effective preset without replacing the saved base or token overrides.
+    step.value = preset ? Number(preset[0]) : 6;
+    segmentSelectionDisabled.value = !preset;
+  },
+  { deep: true },
+);
 
-watch(tokenTypeList, (list) => {
-  const fontSizeStepArray = (Object.keys(FONT_SIZE_STEPS) as unknown as number[]).map((v) => FONT_SIZE_STEPS[v]);
-
-  if (
-    !fontSizeStepArray.find(
-      (array) => array.filter((v, i) => v?.value === list[i]?.value?.trim()).length === array.length,
-    )
-  ) {
-    segmentSelectionDisabled.value = true;
-  }
-});
-
-watch(step, (v) => {
+function handleStepChange(v: string | number | undefined) {
+  if (v === undefined) return;
+  step.value = v;
   const isCustom = v === 6;
   segmentSelectionDisabled.value = isCustom;
-  // 默认值（v=3) 的时候不存到本地
-  updateLocalOption('font', v !== 3 ? v : null);
+  updateLocalOption('font', v);
 
   if (!FONT_SIZE_STEPS[Number(v)]) return;
   const newSteps = FONT_SIZE_STEPS[Number(v)];
-  newSteps.map(({ name, value }) => {
-    modifyToken(name, value, isCustom);
+  newSteps.forEach(({ name, value }) => {
+    applyTokenToStyle(name, value);
+    updateLocalToken(name, null);
     const i = tokenTypeList.value.findIndex((token) => token.label === name);
     if (i !== -1) tokenTypeList.value[i].value = value;
   });
 
+  restoreLineHeightOption();
+  emit('change');
   initTokenList.value = JSON.parse(JSON.stringify(tokenTypeList.value));
   // 阶梯模式列表
   ladderTypeList.value = [];
@@ -179,8 +194,7 @@ watch(step, (v) => {
       });
     }
   });
-  initLadderList.value = JSON.parse(JSON.stringify(ladderTypeList.value));
-});
+}
 
 function handleVisibleChange(v: boolean, ctx: { trigger?: string }, idx: number) {
   if (v) hoverIdx.value = idx;
@@ -207,7 +221,6 @@ function handleInitFontSize() {
       });
     }
   });
-  initLadderList.value = JSON.parse(JSON.stringify(ladderTypeList.value));
 }
 
 function handleChangeFontSize(v: string | number, type: 'list' | 'token', tokenName: string | string[], idx: number) {
@@ -221,14 +234,14 @@ function handleChangeFontSize(v: string | number, type: 'list' | 'token', tokenN
     // Token 模式传进来的是单个
     modifyToken(tokenName, res);
   }
+  restoreLineHeightOption();
+  emit('change');
 
   if (type === 'list') {
     // 阶梯模式需要修改所有对应该梯度的值
     const fontSizeList = ladderTypeList.value[idx].tokens;
     // 修改 state
     ladderTypeList.value[idx].value = res;
-    if (parseInt(initLadderList.value[idx].value as string, 10) !== parseInt(res, 10))
-      segmentSelectionDisabled.value = true;
 
     fontSizeList.map((name) => {
       const i = tokenTypeList.value.findIndex((token) => token.label === name);
@@ -238,8 +251,6 @@ function handleChangeFontSize(v: string | number, type: 'list' | 'token', tokenN
 
   if (type === 'token') {
     // token 需要修改所有对应该 token 的值
-    if (parseInt(initTokenList.value[idx].value as string, 10) !== parseInt(res, 10))
-      segmentSelectionDisabled.value = true;
     // 修改 state
     tokenTypeList.value[idx].value = res;
     const preVal = initTokenList.value[idx].value;

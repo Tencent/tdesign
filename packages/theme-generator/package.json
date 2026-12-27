@@ -9,6 +9,7 @@
     "build:watch": "vite build --watch",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:browser": "pnpm build && node e2e/theme-consistency.mjs",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint src --ext .vue,.ts",
     "lint:fix": "eslint src --ext .vue,.ts --fix"
@@ -50,6 +51,7 @@
     "eslint-plugin-vue": "^9.32.0",
     "happy-dom": "^15.11.7",
     "less": "^4.2.0",
+    "playwright": "1.62.1",
     "typescript": "^5.8.3",
     "vite": "^6.4.3",
     "vitest": "^5.0.3",

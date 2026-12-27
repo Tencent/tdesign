@@ -32,7 +32,6 @@
       class="segment-panel__select"
       :options="innerSelectOptions"
       @change="handleSelectChange"
-      :onPopupVisibleChange="handleVisibleChange"
       :keys="isEn ? { label: 'enLabel' } : undefined"
       v-model="step"
       :popup-props="{ attach: handleAttach }"
@@ -74,7 +73,16 @@ const emit = defineEmits<{
 const { isEn } = useLang();
 
 const step = ref(props.modelValue);
-const innerSelectOptions = ref(props.selectOptions);
+// Select does not emit change when the current option is clicked again.
+const innerSelectOptions = computed(() =>
+  props.selectOptions.map((option) => ({
+    ...option,
+    onClick: (e: MouseEvent) => {
+      if (!option.disabled) handleSelectChange(option.value, { e });
+    },
+  })),
+);
+let lastSelectEvent: Event | undefined;
 
 // 获取倒数第二个选项的 value 作为 Slider 的最大值（忽略自定义）
 const maxSliderValue = computed(() => {
@@ -100,10 +108,6 @@ watch(
   },
 );
 
-watch(step, (newStep) => {
-  emit('update:modelValue', newStep);
-});
-
 watch(
   () => props.disabled,
   (val) => {
@@ -111,22 +115,26 @@ watch(
       step.value = Number(props.selectOptions.find((v) => v.disabled)?.value);
     }
   },
+  { immediate: true },
 );
 
-function handleSelectChange() {
-  emit('enable');
-}
-
-function handleVisibleChange(val: boolean) {
-  if (val && props.disabled) {
-    innerSelectOptions.value = props.selectOptions;
-    return;
+function handleSelectChange(value: unknown, context?: { e?: Event }) {
+  // Option clicks also emit change for different values; commit the same action once.
+  if (context?.e && context.e === lastSelectEvent) return;
+  lastSelectEvent = context?.e;
+  if (typeof value === 'string' || typeof value === 'number' || value === undefined) {
+    emit('update:modelValue', value);
   }
+  emit('enable');
 }
 
 function handleSliderChange(v: SliderValue) {
   if (props.disabled) return;
-  step.value = Array.isArray(v) ? v[0] : v;
+  const value = Array.isArray(v) ? v[0] : v;
+  // Slider also emits change when its controlled value is synchronized.
+  if (value === sliderValue.value) return;
+  step.value = value;
+  emit('update:modelValue', value);
 }
 
 function renderLabel(): string {
