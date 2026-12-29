@@ -28,6 +28,7 @@ export default {
       zoomOut: '缩小',
       zoomIn: '放大',
       fitCanvas: '适应画布',
+      copyShareLink: '复制当前页面的分享链接',
       openInFigma: '打开 Figma',
       figmaLink: '链接',
       errors: {
@@ -68,6 +69,7 @@ export default {
       zoomOut: 'Zoom out',
       zoomIn: 'Zoom in',
       fitCanvas: 'Fit to canvas',
+      copyShareLink: 'Copy share link to this page',
       openInFigma: 'Open in Figma',
       figmaLink: 'link',
       errors: {

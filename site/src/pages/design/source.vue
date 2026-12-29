@@ -23,8 +23,10 @@
         <FigmaGallery
           :manifest-url="galleryManifestUrl"
           :default-page="galleryDefaultPage"
+          :fallback-page="galleryDefaultPageMap[tab]"
           :figma-url="galleryFigmaUrl"
           :icon-mode="tab === 'icons'"
+          @share-link="handleShareLink"
         />
       </div>
 
@@ -88,6 +90,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, type CSSProperties } from 'vue';
+import { MessagePlugin } from 'tdesign-vue-next';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -178,7 +181,23 @@ const galleryDefaultPageMap: Record<ResourceTab, string> = {
   'web-chart': 'Styles 全局样式',
   icons: 'Icon 图标',
 };
-const galleryDefaultPage = computed(() => galleryDefaultPageMap[tab.value]);
+/** URL ?page=... 指定的目标页面：Figma 页面（page）的 key，即 manifest 中对应页面的 `key` 字段（如 `750-23479`）；未传时由 gallery 用 fallback 页 */
+const galleryDefaultPage = computed(() => {
+  const value = route.query.page;
+  return typeof value === 'string' ? value.trim() : '';
+});
+/** 生成指向当前 Figma 页面的分享链接并复制，不改动当前地址栏 */
+const handleShareLink = async (pageKey: string) => {
+  if (typeof pageKey !== 'string' || !pageKey) return;
+  const url = router.resolve({ query: { ...route.query, page: pageKey } }).href;
+  const shareUrl = new URL(url, window.location.origin).href;
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    MessagePlugin.success(t('source.shareLinkCopied'));
+  } catch {
+    MessagePlugin.error(t('source.shareLinkCopyFailed'));
+  }
+};
 /** 画布右下角「在 Figma 中打开」：源文件需要团队权限，统一跳到公开的 Community 页 */
 const galleryFigmaUrlMap: Record<ResourceTab, string> = {
   web: 'https://www.figma.com/community/file/1053279236128724321',
@@ -199,7 +218,7 @@ const isResourceTab = (value: unknown): value is ResourceTab =>
 const tab = computed<ResourceTab>({
   get: () => (isResourceTab(route.query.tab) ? route.query.tab : 'web'),
   set: (value: ResourceTab) => {
-    if (route.query.tab !== value) router.push({ query: { tab: value } });
+    if (route.query.tab !== value) router.push({ query: { ...route.query, tab: value } });
   },
 });
 const designContributor = computed<string[]>(() => {

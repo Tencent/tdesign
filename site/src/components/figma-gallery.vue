@@ -210,6 +210,17 @@
           <t-button variant="text" size="small" :disabled="zoom === 'fit'" @click="zoom = 'fit'">{{
             t('figmaGallery.fitCanvas')
           }}</t-button>
+          <t-tooltip :content="t('figmaGallery.copyShareLink')">
+            <t-button
+              shape="square"
+              variant="text"
+              size="small"
+              :aria-label="t('figmaGallery.copyShareLink')"
+              @click="copyShareLink"
+            >
+              <template #icon><ShareIcon /></template>
+            </t-button>
+          </t-tooltip>
           <template v-if="figmaUrl">
             <span class="gallery__zoom-divider" />
             <t-button variant="text" size="small" :href="figmaUrl" target="_blank" rel="noopener noreferrer">
@@ -237,6 +248,7 @@ import {
   MenuFoldIcon,
   MenuUnfoldIcon,
   SearchIcon,
+  ShareIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from 'tdesign-icons-vue-next';
@@ -246,13 +258,18 @@ import messages from '@/locales/components/figma-gallery';
 const props = defineProps({
   /** manifest.json 地址；开发时由 Vite 从 client/public 映射 */
   manifestUrl: { type: String, default: '/figma-assets/web/manifest.json' },
-  /** 默认打开的页面：页面 id，或页面名（忽略大小写的包含匹配）；找不到时打开第一页 */
+  /** 目标页面：Figma 页面（page）的 key，即 manifest 中对应页面的 `key` 字段（如 `750-23479`）；找不到时用 fallbackPage */
   defaultPage: { type: String, default: '' },
+  /** defaultPage 找不到时的回退页面，按页面名匹配；仍找不到才打开第一页 */
+  fallbackPage: { type: String, default: '' },
   /** 图标资源：点击时选中单个图标，并展示只有名称和操作的信息浮层 */
   iconMode: { type: Boolean, default: false },
   /** 画布右下角「在 Figma 中打开」按钮的地址；不传则不显示该按钮 */
   figmaUrl: { type: String, default: '' },
 });
+
+/** 点击分享按钮时把当前 Figma 页面的 key 交给外部，由外部生成/复制分享链接 */
+const emit = defineEmits(['share-link']);
 
 const { t } = useI18n({ messages });
 
@@ -1154,13 +1171,32 @@ watch(canvasRef, (element, previous) => {
 
 // ---------- manifest ----------
 
-function findDefaultPage() {
-  const target = props.defaultPage.trim().toLowerCase();
+const normalize = (value) =>
+  String(value ?? '')
+    .trim()
+    .toLowerCase();
+
+/** 按 Figma 页面 key 精确查找 */
+function findPageByKey(target) {
+  const key = String(target ?? '').trim();
+  if (!key) return undefined;
+  return pages.value.find((page) => page.key === key);
+}
+
+/** fallback 页仍按页面名匹配（精确优先、包含兜底），保持各资源原本打开的页面 */
+function findPageByName(target) {
+  const plain = normalize(target);
+  if (!plain) return undefined;
+  const namesOf = (page) => [page.label, page.name];
   return (
-    (target &&
-      pages.value.find((page) => page.id === props.defaultPage || page.label.toLowerCase().includes(target))) ||
-    pages.value[0]
+    pages.value.find((page) => namesOf(page).some((name) => normalize(name) === plain)) ||
+    pages.value.find((page) => namesOf(page).some((name) => normalize(name).includes(plain)))
   );
+}
+
+/** URL 的 ?page=... 只按 Figma 页面 key 定位；找不到时用 fallback 页，再找不到才用第一页 */
+function findDefaultPage() {
+  return findPageByKey(props.defaultPage) || findPageByName(props.fallbackPage) || pages.value[0];
 }
 
 /** 每次加载递增；manifestUrl 连续切换时只采用最后一次请求的结果 */
@@ -1221,6 +1257,10 @@ watch(
   },
 );
 
+function copyShareLink() {
+  if (activePage.value?.key) emit('share-link', activePage.value.key);
+}
+
 // 换了页面：缩放回到适应画布，画布滚回左上角
 watch(
   () => activePage.value?.id,
@@ -1228,6 +1268,20 @@ watch(
     zoom.value = 'fit';
     pendingPick.value = null;
     canvasRef.value?.scrollTo(0, 0);
+  },
+);
+
+// URL ?page=... 变化（同 tab 内换页，manifest 不变）：重新定位到目标页，找不到就回退。
+// 若 URL 里的 page 就是当前页（外部把回写的 key 同步回来），不要重复定位，避免来回跳转。
+watch(
+  () => [props.defaultPage, props.fallbackPage],
+  () => {
+    if (loadStatus.value !== 'ready' || !pages.value.length) return;
+    const target = props.defaultPage.trim();
+    const current = activePage.value;
+    if (current && current.key === target) return;
+    const page = findDefaultPage();
+    if (page) activeId.value = page.id;
   },
 );
 
