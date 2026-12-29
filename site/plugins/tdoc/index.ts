@@ -1,13 +1,6 @@
-// @ts-ignore vite-plugin-tdoc has no type declarations
-import vitePluginTdoc from 'vite-plugin-tdoc';
+import vitePluginTdoc from '@tdesign/vite-plugin-tdoc';
 
 import transforms from './transforms';
-
-interface AnchorPlugin {
-  permalink: {
-    linkInsideHeader: (options: { symbol: string }) => unknown;
-  };
-}
 
 export default () =>
   vitePluginTdoc({
@@ -15,7 +8,7 @@ export default () =>
     markdown: {
       anchor: {
         tabIndex: false,
-        config: (anchor: AnchorPlugin) => ({
+        config: (anchor) => ({
           permalink: anchor.permalink.linkInsideHeader({ symbol: '' }),
         }),
       },
