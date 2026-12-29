@@ -24,12 +24,11 @@
           </template>
         </SegmentSelection>
         <shadow-card
-          v-for="(shadow, i) in shadowPalette"
-          :key="i"
-          :index="i"
+          v-for="{ detail, shadow } in shadowPalette"
+          :key="detail.token"
           :shadow="shadow"
-          :detail="shadowTypeDetail[i]"
-          @change="(value) => change(value, i)"
+          :detail="detail"
+          @change="(value) => change(value, detail.token)"
         />
       </div>
     </div>
@@ -44,13 +43,11 @@ import { useLang } from '@/common/i18n';
 import { getOptionFromLocal, modifyToken, updateLocalOption } from '@/common/themes';
 import { getTokenValue } from '@/common/utils';
 
-import {
-  ShadowSelect,
-  ShadowSelectDetail,
-  ShadowSelectType,
-  ShadowTypeDetail,
-  ShadowTypeMap,
-} from './built-in/shadow-map';
+import { SHADOW_TOKEN } from '@/common/themes/presets';
+import type { ShadowToken } from '@/common/themes/presets';
+
+import { ShadowSelect, ShadowSelectDetail, ShadowSelectType, ShadowTypeDetail } from './built-in/shadow-map';
+import type { ShadowTypeDetailItem } from './built-in/shadow-map';
 import ShadowCard from './components/shadow-card.vue';
 
 defineOptions({ name: 'ShadowPanel' });
@@ -62,9 +59,8 @@ const props = defineProps<{
 const { lang, isEn } = useLang();
 
 const selectOptions = ShadowSelect;
-const shadowTypeDetail = ShadowTypeDetail;
 const step = ref<string | number>(getOptionFromLocal('shadow') || ShadowSelectType.Default);
-const shadowPalette = ref<string[][]>([]);
+const shadowPalette = ref<{ detail: ShadowTypeDetailItem; shadow: string[] }[]>([]);
 const suspendedLabels = ref<Record<number, string>>({});
 
 // created
@@ -81,20 +77,8 @@ const contentStyle = computed<CSSProperties>(() => {
   };
 });
 
-const leftShadow = computed(() => {
-  const selectKeys = Object.keys(ShadowSelectDetail).map(Number);
-  if (selectKeys.length < 1) return '';
-  const shadowArray = ShadowSelectDetail[selectKeys[0]][0];
-  return shadowArray;
-});
-
-const rightShadow = computed(() => {
-  const selectKeys = Object.keys(ShadowSelectDetail).map(Number);
-  if (selectKeys.length < 1) return '';
-  // 倒数第二个的，最后一个为自定义
-  const shadowArray = ShadowSelectDetail[selectKeys[selectKeys.length - 2]][0];
-  return shadowArray;
-});
+const leftShadow = ShadowSelectDetail[ShadowSelectType.Super_Light]?.[SHADOW_TOKEN.shadow1];
+const rightShadow = ShadowSelectDetail[ShadowSelectType.Super_Deep]?.[SHADOW_TOKEN.shadow1];
 
 const forbidden = computed(() => step.value === ShadowSelectType.Self_Defined);
 
@@ -110,53 +94,37 @@ function splitShadowValue(data: string): string[] {
     });
 }
 
-function getCurrentPalette(): (string | string[])[] {
-  const currentPalette = [...new Array(ShadowTypeMap.length).keys()].map((_, i) => {
-    const { value, from } = ShadowTypeMap[i];
-    if (value) return value;
-    const data = getTokenValue(from);
-    return splitShadowValue(data);
-  });
-  return currentPalette;
-}
-
-function change(value: string[], index: number) {
+function change(value: string[], token: ShadowToken) {
   step.value = ShadowSelectType.Self_Defined;
-  const val = [...shadowPalette.value];
-  val[index] = value;
-  shadowPalette.value = val;
+  shadowPalette.value = shadowPalette.value.map((item) => {
+    return item.detail.token === token ? { ...item, shadow: value } : item;
+  });
 }
 
 function setCurrentPalette() {
-  const currentTokenArr = getCurrentPalette();
-  shadowPalette.value = currentTokenArr.map((token) => splitShadowValue(String(token)));
+  shadowPalette.value = ShadowTypeDetail.map((detail) => ({
+    detail,
+    shadow: splitShadowValue(getTokenValue(detail.token)),
+  }));
 }
 
-watch(step, (nVal) => {
-  updateLocalOption('shadow', nVal !== ShadowSelectType.Default ? nVal : null);
-  // 自定义时去当前系统值
-  if (nVal === ShadowSelectType.Self_Defined) {
-    // this.shadowPalette = this.getCurrentPalette();
-    return;
-  }
-  const shadows = ShadowSelectDetail[Number(nVal)];
+watch(step, (value) => {
+  updateLocalOption('shadow', value !== ShadowSelectType.Default ? value : null);
+  const shadows = ShadowSelectDetail[Number(value)];
   if (!shadows) return;
-  shadowPalette.value = shadows.map((shadow) => splitShadowValue(shadow));
+
+  shadowPalette.value = ShadowTypeDetail.map((detail) => ({
+    detail,
+    shadow: splitShadowValue(shadows[detail.token]),
+  }));
 });
 
-watch(shadowPalette, (nVal) => {
-  // shadowPalette 值变化时认为有编辑
-  const currentPalette = getCurrentPalette();
-  for (let index = 0; index < nVal.length; index++) {
-    const shadow = nVal[index];
-    const current = currentPalette[index] as string[];
-    const newShadow = shadow.join(',');
-    if (newShadow === current.join(',')) continue;
-    const { name } = ShadowTypeMap[index];
-
-    const isCustom = step.value === ShadowSelectType.Self_Defined;
-    modifyToken(name, newShadow, isCustom);
-  }
+watch(shadowPalette, (palette) => {
+  const changedShadows = palette.filter(({ detail, shadow }) => {
+    const current = splitShadowValue(getTokenValue(detail.token)).join(',');
+    return shadow.join(',') !== current;
+  });
+  changedShadows.forEach(({ detail, shadow }) => modifyToken(detail.token, shadow.join(','), forbidden.value));
 });
 
 onMounted(() => {
