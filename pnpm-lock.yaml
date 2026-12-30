@@ -77,6 +77,24 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/cli:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.15.3
+        version: 22.20.4
+      '@typescript-eslint/eslint-plugin':
+        specifier: ^5.6.0
+        version: 5.62.0(@typescript-eslint/parser@5.62.0(eslint@7.32.0)(typescript@5.9.3))(eslint@7.32.0)(typescript@5.9.3)
+      '@typescript-eslint/parser':
+        specifier: ^5.6.0
+        version: 5.62.0(eslint@7.32.0)(typescript@5.9.3)
+      tsx:
+        specifier: ^4.19.3
+        version: 4.19.3
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/site-components:
     dependencies:
       '@popperjs/core':

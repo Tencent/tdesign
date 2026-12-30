@@ -1,0 +1,37 @@
+{
+  "name": "@tdesign/cli",
+  "version": "1.0.0-alpha.0",
+  "description": "Install TDesign Vue and React components as editable source",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "tdesign": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepack": "pnpm run build",
+    "test": "pnpm run build && node --import tsx --test test.ts",
+    "lint": "eslint src test.ts --ext .ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "@typescript-eslint/eslint-plugin": "^5.6.0",
+    "@typescript-eslint/parser": "^5.6.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tencent/tdesign.git",
+    "directory": "packages/cli"
+  }
+}
