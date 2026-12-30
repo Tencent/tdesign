@@ -1,7 +1,7 @@
 {
   "name": "@tdesign/cli",
   "version": "1.0.0-alpha.0",
-  "description": "Install TDesign Vue and React components as editable source",
+  "description": "Install TDesign components as editable source",
   "license": "MIT",
   "type": "module",
   "engines": {
